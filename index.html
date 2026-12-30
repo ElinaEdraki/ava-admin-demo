@@ -1,0 +1,2474 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ava admin demo</title>
+  <meta name="claude:search" content="A working demo of an admin website for an AI phone receptionist called Ava, with sample data for a made up hair salon. You can browse recorded calls with transcripts, move or cancel bookings, edit business details, staff, services and the knowledge base, and create a new client with a step by step onboarding form. Clean white panels on light grey with a blue accent, like a small business dashboard.">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <style>
+/* Ava admin: the same look as the design (Inter, white panels on light grey, one blue colour). */
+
+body {
+  margin: 0;
+  background: #F4F5F7;
+  color: #16181D;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 15px;
+}
+
+a { color: #1F5FD6; }
+
+/* The menu on the left and the page on the right. On a phone the menu goes on top. */
+.layout { display: flex; flex-wrap: wrap; min-height: 100vh; }
+
+.menu {
+  flex: 1 1 220px;
+  max-width: 260px;
+  background: #FFFFFF;
+  border-right: 1px solid #E3E6EB;
+  padding: 24px 16px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.brand { padding: 0 8px; display: flex; flex-direction: column; gap: 2px; }
+.brand b { font-size: 18px; }
+.brand span, .muted { color: #5B6270; font-size: 13px; }
+
+.menu-links { display: flex; flex-direction: column; gap: 4px; }
+.menu-links button {
+  text-align: left;
+  font: inherit;
+  font-weight: 500;
+  color: #3A404C;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  padding: 11px 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.menu-links button.current { background: #E9F0FC; color: #174AA8; font-weight: 600; }
+
+main {
+  flex: 999 1 560px;
+  min-width: 0;
+  max-width: 1180px;
+  padding: 32px 40px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+h1 { margin: 0; font-size: 28px; }
+h2 { margin: 0; font-size: 18px; }
+p { margin: 0; }
+
+.page { display: flex; flex-direction: column; gap: 20px; }
+.page[hidden] { display: none; }
+.page-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.page-top > div { display: flex; flex-direction: column; gap: 6px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.columns { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.columns > * { flex: 1 1 400px; min-width: 0; }
+
+.panel {
+  background: #FFFFFF;
+  border: 1px solid #E3E6EB;
+  border-radius: 12px;
+  padding: 20px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #3A404C; }
+label.check { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+input, select, textarea {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  color: #16181D;
+  padding: 10px 12px;
+  border: 1px solid #D5D9E0;
+  border-radius: 8px;
+  background: #FFFFFF;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+input[type="checkbox"] { width: 20px; height: 20px; min-height: 0; padding: 0; }
+textarea { resize: vertical; min-height: 64px; }
+
+button.main, button.plain, button.danger {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+button.main { border: none; background: #1F5FD6; color: #FFFFFF; }
+button.plain { border: 1px solid #D5D9E0; background: #FFFFFF; color: #16181D; }
+button.danger { border: 1px solid #E8B4B4; background: #FFFFFF; color: #A12727; }
+button:disabled { opacity: 0.5; cursor: default; }
+
+.note { background: #FFF6E5; border: 1px solid #F2D9A6; border-radius: 10px; padding: 12px 14px; font-size: 14px; color: #6B4A00; }
+.message { border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+.message.good { background: #E6F4EA; color: #1E6B34; }
+.message.bad { background: #FDECEC; color: #A12727; }
+
+.chip { display: inline-block; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #EEF0F3; color: #3A404C; }
+.chip.green { background: #E6F4EA; color: #1E6B34; }
+.chip.blue { background: #E8EFFC; color: #1F4FB0; }
+
+/* Tables */
+.table-box { overflow-x: auto; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14px; }
+th, td { border-bottom: 1px solid #E3E6EB; padding: 10px 12px; text-align: left; vertical-align: middle; }
+thead th { color: #5B6270; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+tbody tr:last-child td, tbody tr:last-child th { border-bottom: none; }
+tr.picked { background: #F5F8FE; }
+td input, td select { width: 100%; }
+td select { min-width: 110px; }
+td.days { white-space: nowrap; }
+td.days label { display: inline-flex; flex-direction: column; align-items: center; font-size: 11px; color: #5B6270; margin-right: 4px; }
+
+.transcript { display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; max-height: 360px; overflow-y: auto; white-space: pre-wrap; }
+
+dialog { border: none; border-radius: 14px; padding: 0; width: min(720px, 94vw); }
+dialog::backdrop { background: rgba(22, 24, 29, 0.4); }
+dialog form { padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+
+.hidden-label { position: absolute; left: -9999px; }
+
+@media (max-width: 700px) {
+  .menu { max-width: none; border-right: none; border-bottom: 1px solid #E3E6EB; }
+  main { padding: 20px 16px; }
+  .two { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The New client form: one step at a time, like the parts of the onboarding template. */
+dialog#new-client-dialog { width: min(1000px, 96vw); }
+#new-client-form { max-height: 90vh; box-sizing: border-box; }
+.wizard-top { display: flex; flex-direction: column; gap: 8px; }
+.wizard-body { overflow-y: auto; min-height: 0; flex: 1 1 auto; padding-right: 4px; }
+.step { display: flex; flex-direction: column; gap: 14px; }
+.step[hidden] { display: none; }
+.step h3 { margin: 0; font-size: 16px; }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.steps button { font: inherit; font-size: 12px; font-weight: 600; padding: 6px 10px; min-height: 32px; border-radius: 999px; border: 1px solid #D5D9E0; background: #FFFFFF; color: #3A404C; cursor: pointer; }
+.steps button.current { background: #1F5FD6; border-color: #1F5FD6; color: #FFFFFF; }
+.steps button.off { color: #9AA0AB; }
+fieldset { border: 1px solid #E3E6EB; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; margin: 0; }
+legend { font-size: 13px; font-weight: 600; color: #3A404C; padding: 0 4px; }
+label.switch { background: #F5F8FE; border: 1px solid #D7E3FA; border-radius: 10px; padding: 12px 14px; font-weight: 600; }
+.when-on, .list-box { display: flex; flex-direction: column; gap: 10px; }
+.when-on[hidden], .when-off[hidden] { display: none; }
+.list-box table { min-width: 760px; }
+.list-box td input[type="checkbox"] { width: 20px; }
+.wizard-buttons .grow { flex: 1 1 auto; }
+.review { display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; }
+.review ul { margin: 0; padding-left: 20px; }
+.list-box td input[type="text"], .list-box td input[type="date"] { min-width: 150px; }
+.list-box td input[type="number"] { min-width: 90px; }
+.list-box td select { min-width: 150px; }
+
+/* Demo only */
+.demo-bar { background: #E8EFFC; border: 1px solid #C9D8F6; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; color: #173A80; font-size: 14px; line-height: 1.5; }
+.demo-bar b { font-size: 15px; }
+.demo-bar details { color: #16181D; }
+.demo-bar summary { cursor: pointer; font-weight: 600; color: #1F4FB0; min-height: 32px; display: flex; align-items: center; }
+.demo-bar ul { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- The menu -->
+  <nav class="menu" aria-label="Main">
+    <div class="brand"><b>Ava</b><span>Admin website</span></div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px; padding: 0 8px">
+      <label class="field" for="client-picker">Client</label>
+      <select id="client-picker"></select>
+      <span id="active-note" class="muted"></span>
+      <button class="plain" id="new-client-button" type="button">New client</button>
+    </div>
+
+    <div class="menu-links">
+      <button type="button" data-page="calls" class="current">Calls and recordings</button>
+      <button type="button" data-page="bookings">Bookings</button>
+      <button type="button" data-page="business">Business details</button>
+      <button type="button" data-page="settings">Knowledge and settings</button>
+    </div>
+  </nav>
+
+  <main>
+    <div class="demo-bar" role="note" aria-label="About this demo">
+      <div class="row" style="justify-content: space-between; align-items: flex-start">
+        <p style="flex: 1 1 420px"><b>Demo version.</b> This is a working demo of the admin website for Ava, with sample data. SOLA Hair Lounge is a made up salon. You can try every page, and changes are only saved in your browser.</p>
+        <button class="plain" type="button" id="demo-reset">Reset demo data</button>
+      </div>
+      <details>
+        <summary>How the real version works</summary>
+        <ul>
+          <li>The real website runs on the company's own computer and needs a login. For now it runs on my laptop, and later it can move to a server.</li>
+          <li>It reads and saves the same files and database that Ava uses. Ava uses the changes after she is started again.</li>
+          <li>Bookings come from the PostgreSQL booking database. Moving or cancelling a booking here uses the same rules as a phone call.</li>
+          <li>Recorded calls are kept in S3 storage. You can listen to a call, read the transcript, download it or delete it. Recordings are deleted after the number of days in the settings.</li>
+          <li>The New client form follows the business onboarding template. It creates the client files and builds the knowledge base straight away.</li>
+          <li>Ava answers for one client at a time, so bookings and recordings are shown for that client only.</li>
+          <li>The website is a Python (FastAPI) server with plain HTML, CSS and JavaScript pages. The data is in PostgreSQL, S3 storage (RustFS) and a ChromaDB knowledge base. Phone calls use Twilio, Deepgram and Claude.</li>
+          <li>In this demo the sample calls have no audio, nothing reaches Ava, and the data stays in this browser.</li>
+        </ul>
+      </details>
+    </div>
+    <div id="message" role="status"></div>
+
+    <!-- Calls and recordings -->
+    <section id="page-calls" class="page">
+      <div class="page-top">
+        <div>
+          <h1>Calls and recordings</h1>
+          <p class="muted" id="calls-intro">Recorded calls. Recordings and transcripts are deleted after the number of days in the settings.</p>
+        </div>
+        <button class="plain" type="button" id="calls-refresh">Refresh</button>
+      </div>
+      <div class="columns">
+        <div class="panel" style="flex: 3 1 480px">
+          <div class="table-box">
+            <table>
+              <thead><tr><th scope="col">When</th><th scope="col">Length</th><th scope="col">Deleted on</th><th scope="col"><span class="hidden-label">Open</span></th></tr></thead>
+              <tbody id="calls-rows"></tbody>
+            </table>
+          </div>
+        </div>
+        <aside class="panel" id="call-detail" style="flex: 2 1 340px" aria-label="Selected call">
+          <p class="muted">Choose a call to listen to it and read the transcript.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Bookings -->
+    <section id="page-bookings" class="page" hidden>
+      <div class="page-top">
+        <div>
+          <h1>Bookings</h1>
+          <p class="muted">Moving or cancelling here uses the same rules as Ava on the phone.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="row">
+          <button class="plain" type="button" id="day-before" aria-label="Previous day">&larr;</button>
+          <label class="hidden-label" for="booking-day">Day</label>
+          <input type="date" id="booking-day">
+          <button class="plain" type="button" id="day-after" aria-label="Next day">&rarr;</button>
+          <b id="booking-day-said"></b>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="table-box">
+          <table>
+            <thead><tr><th scope="col">Time</th><th scope="col">Customer</th><th scope="col">Service</th><th scope="col">With</th><th scope="col">Price</th><th scope="col">Status</th><th scope="col"><span class="hidden-label">Actions</span></th></tr></thead>
+            <tbody id="booking-rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel" id="move-panel" hidden>
+        <h2 id="move-title">Move booking</h2>
+        <div class="two">
+          <label class="field">New day<input type="date" id="move-day"></label>
+          <label class="field">With<select id="move-staff"></select></label>
+        </div>
+        <div class="row">
+          <button class="plain" type="button" id="find-times">Find free times</button>
+          <label class="hidden-label" for="move-time">Free time</label>
+          <select id="move-time"></select>
+        </div>
+        <div class="row">
+          <button class="main" type="button" id="move-save">Move booking</button>
+          <button class="plain" type="button" id="move-close">Keep it as it is</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Business details -->
+    <section id="page-business" class="page" hidden>
+      <div class="page-top">
+        <div>
+          <h1>Business details</h1>
+          <p class="muted">What Ava knows about the business. Ava uses changes after she is started again.</p>
+        </div>
+        <button class="main" type="button" id="business-save">Save</button>
+      </div>
+      <div class="columns">
+        <div class="panel">
+          <h2>Business</h2>
+          <label class="field">Business name<input id="b-name"></label>
+          <label class="field">Type of business<input id="b-type"></label>
+          <label class="field">Address<input id="b-address"></label>
+          <label class="field">Parking<input id="b-parking"></label>
+          <label class="field">State (for public holidays)<select id="b-state"></select></label>
+        </div>
+        <div class="panel">
+          <h2>Opening hours</h2>
+          <table>
+            <thead><tr><th scope="col">Day</th><th scope="col">Open</th><th scope="col">Opens</th><th scope="col">Closes</th></tr></thead>
+            <tbody id="hours-rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Next public holidays</h2>
+        <div class="row" id="holiday-list"></div>
+      </div>
+      <div class="panel">
+        <div class="page-top"><h2>Staff</h2><button class="plain" type="button" id="add-staff">Add staff</button></div>
+        <div class="table-box">
+          <table style="min-width: 760px">
+            <thead><tr><th scope="col">Name</th><th scope="col">Section</th><th scope="col">Senior</th><th scope="col">Works on</th><th scope="col"><span class="hidden-label">Remove</span></th></tr></thead>
+            <tbody id="staff-rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="page-top"><h2>Services and prices</h2><button class="plain" type="button" id="add-service">Add service</button></div>
+        <div class="table-box">
+          <table style="min-width: 1080px">
+            <thead><tr><th scope="col">Service</th><th scope="col">Section</th><th scope="col">Type</th><th scope="col">Minutes</th><th scope="col">Price ($)</th><th scope="col">With a senior ($)</th><th scope="col">Patch test</th><th scope="col"><span class="hidden-label">Remove</span></th></tr></thead>
+            <tbody id="service-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Knowledge and settings -->
+    <section id="page-settings" class="page" hidden>
+      <div class="page-top">
+        <div>
+          <h1>Knowledge and settings</h1>
+          <p class="muted">The facts Ava answers from, and how she handles calls.</p>
+        </div>
+        <button class="main" type="button" id="settings-save">Save</button>
+      </div>
+      <div class="columns">
+        <div class="panel">
+          <div class="page-top"><h2>Call recording</h2><label class="check"><input type="checkbox" role="switch" id="s-recording">Record calls</label></div>
+          <label class="field">What Ava says at the start of the call<textarea id="s-message" rows="2"></textarea></label>
+          <label class="field">Delete recordings after (days)<input type="number" id="s-days" min="1" max="365"></label>
+        </div>
+        <div class="panel">
+          <h2>Transfer to a person</h2>
+          <p class="muted" id="s-transfer-number"></p>
+          <fieldset style="border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+            <legend style="font-size: 13px; font-weight: 600; color: #3A404C; padding-bottom: 8px">Put the call through when the caller</legend>
+            <label class="check"><input type="checkbox" checked disabled>asks for a person (always on)</label>
+            <label class="check"><input type="checkbox" class="s-transfer" value="complaint">has a complaint</label>
+            <label class="check"><input type="checkbox" class="s-transfer" value="refund_request">asks for a refund</label>
+            <label class="check"><input type="checkbox" class="s-transfer" value="health_problem">mentions a health problem</label>
+          </fieldset>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Voice and language model</h2>
+        <div class="two">
+          <label class="field">Agent name<input id="s-agent"></label>
+          <label class="field">Language model (for all clients)
+            <select id="s-llm">
+              <option value="anthropic">Claude Haiku 5.5</option>
+              <option value="openai">GPT-6 Luna</option>
+              <option value="ollama">Qwen3 4B (on this computer)</option>
+            </select>
+          </label>
+        </div>
+        <label class="check"><input type="checkbox" role="switch" id="s-quick">Quick answers for common questions (for all clients)</label>
+      </div>
+      <div class="panel">
+        <div class="page-top">
+          <div><h2>Knowledge base</h2><p class="muted">The facts Ava looks up to answer questions.</p></div>
+          <button class="plain" type="button" id="add-fact">Add a fact</button>
+        </div>
+        <div class="table-box">
+          <table style="min-width: 700px">
+            <thead><tr><th scope="col" style="width: 26%">Topic</th><th scope="col">What Ava says</th><th scope="col" style="width: 90px"><span class="hidden-label">Remove</span></th></tr></thead>
+            <tbody id="fact-rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <div><h2>Quick answers</h2><p class="muted">Said straight away, without the language model. You can change the sentence here. The words that pick each answer are in quick_answers.yaml.</p></div>
+        <div class="table-box">
+          <table style="min-width: 700px">
+            <thead><tr><th scope="col" style="width: 26%">Topic</th><th scope="col">What Ava says</th></tr></thead>
+            <tbody id="quick-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- The form for a new client -->
+<dialog id="new-client-dialog" aria-labelledby="new-client-title">
+  <form method="dialog" id="new-client-form" novalidate>
+    <div class="wizard-top">
+      <h2 id="new-client-title">New client</h2>
+      <p class="muted">The same parts as the business onboarding template. Part A is for every business. Part B sections are turned on or off.</p>
+      <nav aria-label="Steps"><ol id="n-steps" class="steps"></ol></nav>
+    </div>
+
+    <div class="wizard-body">
+      <section class="step" data-part="A1" data-title="Business details">
+        <h3>A1 Business details</h3>
+        <div class="two">
+          <label class="field">Business name<input id="n-name" required></label>
+          <label class="field">Short name (letters, numbers and _)<input id="n-id" required placeholder="city_barbers"></label>
+        </div>
+        <div class="two">
+          <label class="field">Business type<input id="n-type" required placeholder="Barber shop"></label>
+          <label class="field">State<select id="n-state"></select></label>
+        </div>
+        <label class="field">Short description (one sentence)<input id="n-description" placeholder="Barber shop for men and kids"></label>
+        <label class="field">Address<input id="n-address" required></label>
+        <div class="two">
+          <label class="field">Business phone<input id="n-phone" type="tel"></label>
+          <label class="field">Website or email<input id="n-website"></label>
+        </div>
+        <label class="field">Payment methods<input id="n-payment" placeholder="Card, cash and gift card"></label>
+      </section>
+
+      <section class="step" data-part="A2" data-title="Opening hours" hidden>
+        <h3>A2 Opening hours</h3>
+        <div class="table-box">
+          <table>
+            <thead><tr><th scope="col">Day</th><th scope="col">Open</th><th scope="col">Opens</th><th scope="col">Closes</th></tr></thead>
+            <tbody id="n-hours"></tbody>
+          </table>
+        </div>
+        <label class="check"><input type="checkbox" id="n-holidays"> Open on public holidays</label>
+      </section>
+
+      <section class="step" data-part="A3" data-title="Contact and transfer" hidden>
+        <h3>A3 Contact and transfer</h3>
+        <div class="two">
+          <label class="field">Agent name<input id="n-agent" value="Ava"></label>
+          <label class="field">Name of the transfer number in .env<input id="n-transfer-env" placeholder="TRANSFER_NUMBER_CITY_BARBERS"></label>
+        </div>
+        <p class="note">The transfer number is private, so it is not saved here. After creating the client, add a line with this name and the number to .env.</p>
+        <fieldset>
+          <legend>When to transfer to a person</legend>
+          <label class="check"><input type="checkbox" checked disabled> The caller asks for a person (always on)</label>
+          <label class="check"><input type="checkbox" class="n-transfer" value="complaint" checked> Complaint</label>
+          <label class="check"><input type="checkbox" class="n-transfer" value="refund_request" checked> Refund</label>
+          <label class="check"><input type="checkbox" class="n-transfer" value="health_problem" checked> Health problem</label>
+          <label class="check"><input type="checkbox" class="n-transfer" value="same_question_failed_twice" checked> The same question failed twice</label>
+        </fieldset>
+        <p class="muted">Outside opening hours Ava takes a message.</p>
+      </section>
+
+      <section class="step" data-part="A4" data-title="Booking rules" hidden>
+        <h3>A4 Booking and cancellation rules</h3>
+        <div class="two">
+          <label class="field">How people can book<input id="n-how-book" placeholder="phone, online or in person"></label>
+          <label class="field">Walk ins accepted?<input id="n-walk-ins" placeholder="Yes, when a barber is free"></label>
+        </div>
+        <div class="two">
+          <label class="field">Late arrival limit (minutes)<input id="n-late" type="number" min="0" value="15"></label>
+          <label class="field">Deposit needed?<input id="n-deposit" placeholder="No"></label>
+        </div>
+        <div class="two">
+          <label class="field">Last booking before closing, short services (minutes)<input id="n-last-short" type="number" min="0" value="30"></label>
+          <label class="field">Last booking before closing, long services (minutes)<input id="n-last-long" type="number" min="0" value="120"></label>
+        </div>
+        <div class="two">
+          <label class="field">Cancellation notice (hours)<input id="n-cancel-hours" type="number" min="0" value="24"></label>
+          <label class="field">Cancellation or no show fee (AUD)<input id="n-cancel-fee" type="number" min="0" value="0"></label>
+        </div>
+      </section>
+
+      <section class="step" data-part="A5" data-title="Services and prices" hidden>
+        <h3>A5 Services and prices</h3>
+        <p class="muted">One row for each service. The length is needed so the booking blocks the right time. Fill in the higher level price if the price depends on the staff level (B1).</p>
+        <div class="list-box" data-list="services"></div>
+      </section>
+
+      <section class="step" data-part="A6" data-title="FAQs" hidden>
+        <h3>A6 FAQs</h3>
+        <p class="muted">The questions callers ask most, with the answer the business wants Ava to give. Aim for at least 10.</p>
+        <div class="list-box" data-list="faqs"></div>
+      </section>
+
+      <section class="step" data-part="A7" data-title="Recording and compliance" hidden>
+        <h3>A7 Recording and compliance</h3>
+        <div class="two">
+          <label class="field">Country<select id="n-country"><option value="AU">Australia</option></select></label>
+          <label class="field">Recording retention period (days)<input id="n-retention" type="number" min="1" value="30"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="n-ai"> AI disclosure (Ava says she is an AI assistant)</label>
+        <label class="check"><input type="checkbox" id="n-recording"> Call recording</label>
+        <label class="field">Recording message<input id="n-rec-message" value="This call may be recorded for quality and training purposes."></label>
+      </section>
+
+      <section class="step" data-part="B1" data-title="Staff" hidden>
+        <h3>B1 Staff or resources</h3>
+        <label class="check switch"><input type="checkbox" class="n-switch" data-section="staff" checked> On. Callers can choose who they see, or something limited is booked, like a room.</label>
+        <div class="when-on" data-section="staff">
+          <div class="list-box" data-list="staff"></div>
+        </div>
+        <p class="muted when-off" data-section="staff">Off: Ava books every service with one "Team" that works on all open days.</p>
+      </section>
+
+      <section class="step" data-part="B2" data-title="Products" hidden>
+        <h3>B2 Products and warranties</h3>
+        <label class="check switch"><input type="checkbox" class="n-switch" data-section="products"> On. The business sells products and gets support calls about them.</label>
+        <div class="when-on" data-section="products">
+          <div class="list-box" data-list="products"></div>
+          <div class="list-box" data-list="problems"></div>
+          <div class="two">
+            <label class="field">Returns policy, change of mind<input id="n-return-mind"></label>
+            <label class="field">Returns policy, faulty product<input id="n-return-faulty"></label>
+          </div>
+          <p class="muted">Faulty products are always covered by the Australian Consumer Law, so the business's policy cannot remove those rights.</p>
+        </div>
+      </section>
+
+      <section class="step" data-part="B3" data-title="Parking" hidden>
+        <h3>B3 Parking and directions</h3>
+        <label class="check switch"><input type="checkbox" class="n-switch" data-section="parking" checked> On. Callers often ask how to get there.</label>
+        <div class="when-on" data-section="parking">
+          <div class="two">
+            <label class="field">Landmark<input id="n-landmark" placeholder="Level 1, close to David Jones"></label>
+            <label class="field">Best place to park<input id="n-park-best" placeholder="Car Park A, free"></label>
+          </div>
+          <div class="two">
+            <label class="field">Parking to avoid<input id="n-park-avoid"></label>
+            <label class="field">Public transport<input id="n-transport"></label>
+          </div>
+          <label class="field">Accessible parking<input id="n-accessible"></label>
+        </div>
+      </section>
+
+      <section class="step" data-part="B4" data-title="Safety checks" hidden>
+        <h3>B4 Safety checks</h3>
+        <label class="check switch"><input type="checkbox" class="n-switch" data-section="safety_checks"> On. Some services need a check, form or test before they can be booked.</label>
+        <div class="when-on" data-section="safety_checks">
+          <div class="list-box" data-list="safety_checks"></div>
+          <label class="field">How many hours before the appointment the check must be done<input id="n-check-hours" type="number" min="0" value="48"></label>
+          <p class="muted">Tick "Needs a check" for those services in A5. Ava will not book them until the check is done.</p>
+        </div>
+        <p class="muted">Any health or safety problem a caller mentions is always transferred to a person.</p>
+      </section>
+
+      <section class="step" data-part="B5" data-title="Campaigns" hidden>
+        <h3>B5 Outbound campaigns</h3>
+        <label class="check switch"><input type="checkbox" class="n-switch" data-section="campaigns"> On. The business wants sales calls. Reminder calls are separate and never include offers.</label>
+        <div class="when-on" data-section="campaigns">
+          <div class="list-box" data-list="campaigns"></div>
+        </div>
+        <p class="muted">The answers to "not interested" and "don't call me" are the same for every business, because they come from the law.</p>
+      </section>
+
+      <section class="step" data-part="B6" data-title="Extra details" hidden>
+        <h3>B6 Extra details</h3>
+        <label class="check switch"><input type="checkbox" class="n-switch" data-section="extra_details"> On. Anything only this type of business needs. Each row becomes extra knowledge for Ava.</label>
+        <div class="when-on" data-section="extra_details">
+          <div class="list-box" data-list="extra"></div>
+        </div>
+      </section>
+
+      <section class="step" data-part="T" data-title="Test questions" hidden>
+        <h3>Testing before going live</h3>
+        <p class="muted">10 test questions. Cover prices, opening hours, a new booking, a change, a cancellation, asking for a person, and one question for each Part B section that is on. You can leave this for later.</p>
+        <div class="list-box" data-list="tests"></div>
+      </section>
+
+      <section class="step" data-part="done" data-title="Check and create" hidden>
+        <h3>Check and create</h3>
+        <div id="n-review" class="review"></div>
+      </section>
+    </div>
+
+    <div id="n-message" role="status"></div>
+    <div class="row wizard-buttons">
+      <button class="plain" type="button" id="n-cancel">Cancel</button>
+      <span class="grow"></span>
+      <button class="plain" type="button" id="n-back">Back</button>
+      <button class="main" type="button" id="n-next">Next</button>
+      <button class="main" type="button" id="n-create" hidden>Create client</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+{
+const DEMO_BASE = {"active": "sola", "states": {"VIC": "Victoria", "NSW": "New South Wales", "QLD": "Queensland", "WA": "Western Australia", "SA": "South Australia", "TAS": "Tasmania", "ACT": "Australian Capital Territory", "NT": "Northern Territory"}, "holidays": {"VIC": [{"day": "2026-12-25", "name": "Christmas Day"}, {"day": "2026-12-26", "name": "Boxing Day"}, {"day": "2026-12-28", "name": "the Boxing Day holiday"}, {"day": "2027-01-01", "name": "New Year's Day"}, {"day": "2027-01-26", "name": "Australia Day"}, {"day": "2027-03-08", "name": "Labour Day"}, {"day": "2027-03-26", "name": "Good Friday"}, {"day": "2027-03-27", "name": "Easter Saturday"}, {"day": "2027-03-28", "name": "Easter Sunday"}, {"day": "2027-03-29", "name": "Easter Monday"}, {"day": "2027-04-25", "name": "ANZAC Day"}, {"day": "2027-06-14", "name": "the King's Birthday"}, {"day": "2027-11-02", "name": "Melbourne Cup Day"}, {"day": "2027-12-25", "name": "Christmas Day"}, {"day": "2027-12-26", "name": "Boxing Day"}, {"day": "2027-12-27", "name": "the Christmas Day holiday"}, {"day": "2027-12-28", "name": "the Boxing Day holiday"}]}, "global": {"llm": "anthropic", "quick_answers": true}, "clients": {"sola": {"business": {"business_name": "SOLA Hair Lounge", "business_type": "hair and beauty salon with a women's section and a men's section", "address": "Shop 1080, Level 1, Chadstone Shopping Centre, close to David Jones", "parking": "Free parking in Car Park A, next to David Jones", "state": "VIC", "opening_hours": {"monday": ["09:30", "17:30"], "tuesday": ["09:30", "17:30"], "wednesday": ["09:30", "17:30"], "thursday": ["09:00", "20:00"], "friday": ["09:00", "20:00"], "saturday": ["09:00", "18:00"], "sunday": ["10:00", "17:00"]}, "staff": [{"name": "Mia Rossi", "section": "women", "senior": true, "days": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]}, {"name": "Hannah Nguyen", "section": "women", "senior": false, "days": ["tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]}, {"name": "Sara Karimi", "section": "women", "senior": false, "days": ["monday", "wednesday", "thursday", "friday", "saturday", "sunday"]}, {"name": "Daniel Costa", "section": "men", "senior": true, "days": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]}, {"name": "Omar Haddad", "section": "men", "senior": false, "days": ["tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]}], "services": [{"name": "Cut and blow dry", "section": "women", "category": "cut", "price": 95, "senior_price": 115, "minutes": 60, "patch_test": false, "also": ["women's cut", "ladies cut"]}, {"name": "Blow dry", "section": "women", "category": "cut", "price": 65, "senior_price": 75, "minutes": 45, "patch_test": false, "also": ["blowdry", "blowout"]}, {"name": "Root colour", "section": "women", "category": "colour", "price": 110, "senior_price": 130, "minutes": 90, "patch_test": true, "also": ["roots", "regrowth"]}, {"name": "Full head foils", "section": "women", "category": "colour", "price": 220, "senior_price": 245, "minutes": 150, "patch_test": true, "also": ["highlights"]}, {"name": "Balayage", "section": "women", "category": "colour", "price": 280, "senior_price": 310, "minutes": 180, "patch_test": true, "also": []}, {"name": "Event styling", "section": "women", "category": "cut", "price": 95, "senior_price": 110, "minutes": 60, "patch_test": false, "also": ["updo", "wedding hair"]}, {"name": "Men's cut", "section": "men", "category": "cut", "price": 50, "senior_price": 60, "minutes": 30, "patch_test": false, "also": ["men's haircut"]}, {"name": "Skin fade", "section": "men", "category": "cut", "price": 55, "senior_price": 65, "minutes": 45, "patch_test": false, "also": ["fade"]}, {"name": "Beard trim", "section": "men", "category": "cut", "price": 30, "senior_price": 35, "minutes": 30, "patch_test": false, "also": []}, {"name": "Cut and beard", "section": "men", "category": "cut", "price": 75, "senior_price": 85, "minutes": 60, "patch_test": false, "also": []}]}, "settings": {"agent_name": "Ava", "recording_enabled": false, "recording_message": "This call may be recorded for quality and training purposes.", "retention_days": 30, "transfer_when": ["caller_asks_for_person", "complaint", "refund_request", "health_problem", "same_question_failed_twice"], "transfer_number_set": true}, "rules": {"cut": 30, "colour": 120}, "knowledge": {"entries": [{"topic": "Women's cut and blow dry", "text": "Women's cut and blow dry costs $95 with a stylist or $115 with Mia, our senior stylist. It takes about 60 minutes."}, {"topic": "Blow dry", "text": "A blow dry costs $65 with a stylist or $75 with Mia. It takes about 45 minutes."}, {"topic": "Root colour", "text": "Root colour costs $110 with a stylist or $130 with Mia. It takes about 90 minutes. New colour clients need a patch test 48 hours before."}, {"topic": "Full head foils (highlights)", "text": "Full head foils, also called highlights, start from $220 with a stylist or from $245 with Mia. It takes about 2 and a half hours. The final price depends on hair length and thickness. New colour clients need a patch test 48 hours before."}, {"topic": "Balayage", "text": "Balayage starts from $280 with a stylist or from $310 with Mia. It takes about 3 hours. The final price depends on hair length and thickness, and the stylist confirms it before starting. New colour clients need a patch test 48 hours before."}, {"topic": "Event styling", "text": "Event or updo styling costs $95 with a stylist or $110 with Mia. It takes about 60 minutes."}, {"topic": "Men's haircut", "text": "A men's cut costs $50 with Omar or $60 with Daniel, our senior barber. It takes about 30 minutes."}, {"topic": "Skin fade", "text": "A skin fade costs $55 with Omar or $65 with Daniel. It takes about 45 minutes."}, {"topic": "Beard trim", "text": "A beard trim and shape costs $30 with Omar or $35 with Daniel. It takes about 20 minutes."}, {"topic": "Cut and beard", "text": "A men's cut and beard together costs $75 with Omar or $85 with Daniel. It takes about 50 minutes."}, {"topic": "Stylists and barbers", "text": "In the women's section, Mia Rossi is our senior stylist for colour, blonde and balayage, Hannah Nguyen is great with curly hair and precision cuts, and Sara Karimi does blow dries and event styling. In the men's section, Daniel Costa is our senior barber for skin fades and classic cuts, and Omar Haddad does beard shaping."}, {"topic": "Services we offer", "text": "SOLA offers women's cuts, blow dries, colour, foils, balayage and event styling, and men's cuts, skin fades and beard trims. We do not offer nails, waxing, makeup or eyelash extensions."}, {"topic": "Walk ins", "text": "Walk ins are welcome in the men's section when a barber is free. The women's section is by appointment, but we can check for a free spot today."}, {"topic": "Patch test", "text": "Hair colour can cause allergic reactions, so new colour clients need a free patch test at least 48 hours before their colour appointment. It takes 5 minutes and they can come in any time during opening hours."}, {"topic": "Cancellation policy", "text": "There is no cancellation fee. We just ask clients to let us know at least 24 hours before."}, {"topic": "Running late", "text": "If a client is more than 15 minutes late, we may need to shorten the service or move the booking."}, {"topic": "Payment", "text": "Clients pay in the salon after the service, by card, Apple Pay, Google Pay, cash or a SOLA gift card."}, {"topic": "Gift cards", "text": "SOLA gift cards can be bought for any amount and are valid for 3 years."}, {"topic": "Valet parking", "text": "Valet parking is on level P1 of Car Park A. It costs $35 on weekdays and $60 on weekends."}, {"topic": "Parking for long appointments", "text": "For long appointments like balayage, please park in Car Park A, not in Fresh Food Parking, because only the first 2 hours are free there."}, {"topic": "Accessible parking and EV charging", "text": "Accessible parking and EV charging are both in Car Park A."}, {"topic": "Products we sell", "text": "We sell the SOLA Pro Straightener for $189 and the SOLA Ionic Hair Dryer for $219, both with a 12 month warranty, and SOLA Repair Shampoo for $36."}, {"topic": "Straightener not heating up", "text": "If the SOLA straightener does not heat up, check it is switched on at the wall and try another power point. It turns off by itself after 60 minutes, so turn it on again. If it still does not work, bring it in with the receipt for a repair or replacement under the 12 month warranty."}, {"topic": "Hair dryer cutting out", "text": "If the SOLA hair dryer keeps cutting out, let it cool for 10 minutes and clean the filter at the back. If it still happens, bring it in with the receipt for a repair or replacement."}, {"topic": "Reaction to a product", "text": "If a product causes an itchy or red scalp, stop using it and rinse with cool water. A staff member will arrange a refund. If there is swelling or trouble breathing, call 000 straight away."}, {"topic": "Gift card not working", "text": "If a gift card does not work, check the expiry date on the card. A staff member can check the balance."}, {"topic": "Returns", "text": "Unopened products can be returned within 30 days with a receipt. Faulty products and products that caused a reaction are refunded or replaced by a staff member."}], "quick": [{"topic": "Women's cut and blow dry", "say": "A women's cut and blow dry costs $95 with a stylist or $115 with Mia, our senior stylist. It takes about 60 minutes."}, {"topic": "Blow dry", "say": "A blow dry costs $65 with a stylist or $75 with Mia. It takes about 45 minutes."}, {"topic": "Root colour", "say": "Root colour costs $110 with a stylist or $130 with Mia. It takes about 90 minutes. New colour clients need a patch test 48 hours before."}, {"topic": "Full head foils", "say": "Full head foils start from $220 with a stylist or from $245 with Mia. It takes about 2 and a half hours, and the final price depends on hair length and thickness. New colour clients need a patch test 48 hours before."}, {"topic": "Balayage", "say": "Balayage starts from $280 with a stylist or from $310 with Mia. It takes about 3 hours, and the stylist confirms the final price before starting. New colour clients need a patch test 48 hours before."}, {"topic": "Event styling", "say": "Event styling or an updo costs $95 with a stylist or $110 with Mia. It takes about 60 minutes."}, {"topic": "Men's cut", "say": "A men's cut costs $50 with Omar or $60 with Daniel, our senior barber. It takes about 30 minutes."}, {"topic": "Skin fade", "say": "A skin fade costs $55 with Omar or $65 with Daniel. It takes about 45 minutes."}, {"topic": "Beard trim", "say": "A beard trim and shape costs $30 with Omar or $35 with Daniel. It takes about 20 minutes."}, {"topic": "Cut and beard", "say": "A men's cut and beard together costs $75 with Omar or $85 with Daniel. It takes about 50 minutes."}, {"topic": "Services we don't offer", "say": "Sorry, we don't offer that. We do women's cuts, blow dries, colour, foils, balayage and event styling, and men's cuts, skin fades and beard trims."}, {"topic": "Address", "say": "We're at Shop 1080, Level 1, Chadstone Shopping Centre, close to David Jones."}, {"topic": "Parking", "say": "Free parking is in Car Park A, right next to David Jones."}, {"topic": "Valet parking", "say": "Valet parking is on level P1 of Car Park A. It costs $35 on weekdays and $60 on weekends."}, {"topic": "Parking for long appointments", "say": "For long appointments like balayage, please park in Car Park A, not in Fresh Food Parking, because only the first 2 hours are free there."}, {"topic": "Accessible parking and EV charging", "say": "Accessible parking and EV charging are both in Car Park A."}, {"topic": "Payment", "say": "You pay in the salon after your service, by card, Apple Pay, Google Pay, cash or a SOLA gift card."}, {"topic": "Gift cards", "say": "SOLA gift cards can be bought for any amount and are valid for 3 years."}, {"topic": "Walk ins", "say": "Walk ins are welcome in the men's section when a barber is free. The women's section is by appointment, but we can check for a free spot today."}, {"topic": "Cancellation policy", "say": "There's no cancellation fee. We just ask you to let us know at least 24 hours before."}, {"topic": "Running late", "say": "If you're more than 15 minutes late, we may need to shorten the service or move the booking."}, {"topic": "Patch test", "say": "New colour clients need a free patch test at least 48 hours before their colour appointment. It takes 5 minutes, and you can come in any time we're open."}]}}}};
+// Demo only: a stand-in for admin/server.py that runs in the browser.
+// The pages (app.js) are the same as in the real website. They ask "/api/..." for data,
+// and this file answers from sample data kept in this browser, instead of the real server,
+// database and storage. Nothing here reaches Ava.
+
+const DEMO_KEY = "ava-admin-demo-v1";
+const WEEK = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+let demo = null;
+
+// ---------- Dates ----------
+
+function dayText(date) {
+  // The local date as 2027-01-05 (not toISOString, which is in UTC).
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return date.getFullYear() + "-" + month + "-" + day;
+}
+
+function dateOf(text) {
+  const parts = text.split("-");
+  return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 12);
+}
+
+function weekdayOf(text) {
+  return WEEK[(dateOf(text).getDay() + 6) % 7];
+}
+
+function sayDate(text) {
+  return dateOf(text).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" });
+}
+
+function minutesOf(hhmm) {
+  return Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+}
+
+function hhmmOf(minutes) {
+  return String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
+}
+
+function sayTime(hhmm) {
+  let hour = Number(hhmm.slice(0, 2));
+  const ending = hour < 12 ? "am" : "pm";
+  hour = hour % 12 || 12;
+  return hour + ":" + hhmm.slice(3, 5) + " " + ending;
+}
+
+// ---------- Sample data ----------
+
+const CUSTOMERS = ["Chloe Martin", "Priya Shah", "Jack Wilson", "Sofia Rossi", "Liam Tran", "Emma Brown", "Noah Kelly",
+  "Ava Nguyen", "Lucas Smith", "Mila Jones", "Ethan Lee", "Zara Ahmed", "Oliver White", "Grace Chen"];
+
+// One day's pattern: start time, service number, customer number.
+const PATTERN = [["09:30", 0], ["10:00", 6], ["11:00", 2], ["12:30", 7], ["14:00", 1], ["15:00", 8], ["16:00", 9]];
+
+function makeBookings(client) {
+  const bookings = [];
+  const today = new Date();
+  let id = 1;
+  for (let d = 0; d < 21; d++) {
+    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + d, 12);
+    const day = dayText(date);
+    const hours = client.business.opening_hours[weekdayOf(day)];
+    if (!hours || hours.length !== 2 || holidayOn("sola", day)) {
+      continue;
+    }
+    for (let i = 0; i < PATTERN.length; i++) {
+      if ((i + d) % 3 === 0) {
+        continue; // not every slot is booked
+      }
+      const time = PATTERN[i][0];
+      const service = client.business.services[(PATTERN[i][1] + d) % client.business.services.length];
+      const start = minutesOf(time);
+      if (start < minutesOf(hours[0]) || start + service.minutes > minutesOf(hours[1])) {
+        continue;
+      }
+      const person = freeStaff(client, bookings, service, day, start, null, null);
+      if (!person) {
+        continue;
+      }
+      const customer = CUSTOMERS[(i * 5 + d * 3) % CUSTOMERS.length];
+      bookings.push({
+        id: id, day: day, time: time, customer: customer, phone: "0400 ••• " + String(100 + id).slice(-3),
+        service: service.name, staff: person.name, price: person.senior ? service.senior_price : service.price,
+        minutes: service.minutes, status: (i + d) % 11 === 5 ? "cancelled" : "booked",
+      });
+      id += 1;
+    }
+  }
+  return bookings;
+}
+
+function makeCalls() {
+  const now = new Date();
+  function ago(days, hour, minute) {
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, hour, minute);
+  }
+  const calls = [
+    { call_id: "CAdemo0003", saved: ago(0, 10, 42), seconds: 74, text:
+      "Ava: Hi, thanks for calling SOLA Hair Lounge. This call may be recorded for quality and training purposes. This is Ava, how can I help you today?\n" +
+      "Caller: Hi, how much is a men's cut?\n" +
+      "Ava: A men's cut costs $50 with Omar or $60 with Daniel, our senior barber. It takes about 30 minutes.\n" +
+      "Caller: Great, can I book one for Saturday morning?\n" +
+      "Ava: Sure. Daniel has 9:00 am or 10:30 am free on Saturday. Which one suits you?\n" +
+      "Caller: 10:30 please.\n" +
+      "Ava: What name and mobile number should I put it under?\n" +
+      "Caller: Jack, my number is [number].\n" +
+      "Ava: Thanks Jack, you're booked for a men's cut with Daniel on Saturday at 10:30 am. See you then!" },
+    { call_id: "CAdemo0002", saved: ago(1, 15, 8), seconds: 41, text:
+      "Ava: Hi, thanks for calling SOLA Hair Lounge. This call may be recorded for quality and training purposes. This is Ava, how can I help you today?\n" +
+      "Caller: Where can I park?\n" +
+      "Ava: Free parking is in Car Park A, right next to David Jones.\n" +
+      "Caller: Perfect, thank you.\n" +
+      "Ava: You're welcome, have a lovely day!" },
+    { call_id: "CAdemo0001", saved: ago(2, 11, 20), seconds: 96, text:
+      "Ava: Hi, thanks for calling SOLA Hair Lounge. This call may be recorded for quality and training purposes. This is Ava, how can I help you today?\n" +
+      "Caller: I need to move my root colour appointment.\n" +
+      "Ava: No problem. What's the mobile number on the booking?\n" +
+      "Caller: It's [number].\n" +
+      "Ava: I can see your root colour with Mia on Thursday at 11:00 am. Which day would you like to move it to?\n" +
+      "Caller: Friday afternoon if possible.\n" +
+      "Ava: Mia has 2:00 pm free on Friday. Shall I move it there?\n" +
+      "Caller: Yes please.\n" +
+      "Ava: Done. Your root colour is now on Friday at 2:00 pm with Mia." },
+  ];
+  const list = [];
+  for (const call of calls) {
+    const deleted = new Date(call.saved.getFullYear(), call.saved.getMonth(), call.saved.getDate() + 30, 12);
+    list.push({ day: dayText(call.saved), call_id: call.call_id, seconds: call.seconds, saved: call.saved.toISOString(),
+      deleted_on: dayText(deleted), text: call.text });
+  }
+  return list;
+}
+
+function freshDemo() {
+  const base = JSON.parse(JSON.stringify(DEMO_BASE));
+  const state = { active: base.active, states: base.states, holidays: base.holidays, global: base.global, clients: base.clients };
+  demo = state;
+  state.bookings = makeBookings(state.clients.sola);
+  state.calls = makeCalls();
+  return state;
+}
+
+function loadDemo() {
+  try {
+    const saved = localStorage.getItem(DEMO_KEY);
+    if (saved) {
+      demo = JSON.parse(saved);
+      return;
+    }
+  } catch (error) {
+    // No browser storage here: the demo still works, but changes are lost when the page closes.
+  }
+  freshDemo();
+}
+
+function saveDemo() {
+  try {
+    localStorage.setItem(DEMO_KEY, JSON.stringify(demo));
+  } catch (error) {
+    // Ignore: see loadDemo.
+  }
+}
+
+function resetDemo() {
+  try {
+    localStorage.removeItem(DEMO_KEY);
+  } catch (error) {
+    // Ignore
+  }
+  freshDemo();
+  saveDemo();
+  location.reload();
+}
+
+// ---------- Booking rules (like app/tools/booking.py, simpler) ----------
+
+function holidayOn(clientId, day) {
+  const client = demo ? demo.clients[clientId] : DEMO_BASE.clients[clientId];
+  const holidays = (demo ? demo.holidays : DEMO_BASE.holidays)[client.business.state] || [];
+  for (const holiday of holidays) {
+    if (holiday.day === day) {
+      return holiday.name;
+    }
+  }
+  return "";
+}
+
+function freeStaff(client, bookings, service, day, start, onlyName, skipId) {
+  const weekday = weekdayOf(day);
+  for (const person of client.business.staff) {
+    if (person.section !== service.section || !person.days.includes(weekday)) {
+      continue;
+    }
+    if (onlyName && person.name !== onlyName) {
+      continue;
+    }
+    let busy = false;
+    for (const other of bookings) {
+      if (other.id === skipId || other.status !== "booked" || other.day !== day || other.staff !== person.name) {
+        continue;
+      }
+      const otherStart = minutesOf(other.time);
+      if (start < otherStart + other.minutes && otherStart < start + service.minutes) {
+        busy = true;
+      }
+    }
+    if (!busy) {
+      return person;
+    }
+  }
+  return null;
+}
+
+function freeTimes(booking, day, staffName) {
+  const client = demo.clients[demo.active];
+  let service = null;
+  for (const item of client.business.services) {
+    if (item.name === booking.service) {
+      service = item;
+    }
+  }
+  if (!service) {
+    return { times: [], message: "That service is no longer on the list." };
+  }
+  if (day < dayText(new Date())) {
+    return { times: [], message: "That day is in the past." };
+  }
+  const holiday = holidayOn(demo.active, day);
+  if (holiday) {
+    return { times: [], message: "We're closed on " + sayDate(day) + " for " + holiday + "." };
+  }
+  const hours = client.business.opening_hours[weekdayOf(day)];
+  if (!hours || hours.length !== 2) {
+    return { times: [], message: "We're closed on " + sayDate(day) + "." };
+  }
+  const cutoff = client.rules[service.category] || 30;
+  const last = Math.min(minutesOf(hours[1]) - service.minutes, minutesOf(hours[1]) - cutoff);
+  const now = new Date();
+  const times = [];
+  for (let start = minutesOf(hours[0]); start <= last; start += 30) {
+    if (day === dayText(now) && start <= now.getHours() * 60 + now.getMinutes()) {
+      continue;
+    }
+    const person = freeStaff(client, demo.bookings, service, day, start, staffName || null, booking.id);
+    if (person) {
+      times.push({ time: hhmmOf(start), staff: person.name });
+    }
+  }
+  if (times.length === 0) {
+    return { times: [], message: (staffName || "Nobody") + " has no free times on " + sayDate(day) + " for " + service.name + "." };
+  }
+  return { times: times, message: "" };
+}
+
+// ---------- Checks like admin/server.py ----------
+
+class Problem extends Error {
+  constructor(message, status) {
+    super(message);
+    this.status = status || 400;
+  }
+}
+
+function text(value) {
+  if (value === undefined || value === null) {
+    return "";
+  }
+  return String(value).trim();
+}
+
+function checkHours(hours, part) {
+  const clean = {};
+  let open = 0;
+  for (const day of WEEK) {
+    const times = (hours || {})[day];
+    if (!times) {
+      clean[day] = [];
+      continue;
+    }
+    if (!/^\d{2}:\d{2}$/.test(times[0]) || !/^\d{2}:\d{2}$/.test(times[1])) {
+      throw new Problem(part + "the hours for " + day + " must look like 09:00 and 17:30.");
+    }
+    if (times[0] >= times[1]) {
+      throw new Problem(part + "on " + day.charAt(0).toUpperCase() + day.slice(1) + " the closing time must be after the opening time.");
+    }
+    clean[day] = [times[0], times[1]];
+    open += 1;
+  }
+  if (open === 0) {
+    throw new Problem(part + "the business must be open on at least one day.");
+  }
+  return clean;
+}
+
+function numberOf(value, what, part) {
+  const number = Number(value);
+  if (text(value) === "" || isNaN(number)) {
+    throw new Problem(part + what + " must be a number.");
+  }
+  if (number < 0) {
+    throw new Problem(part + "please check " + what + ".");
+  }
+  return number;
+}
+
+function saveBusiness(clientId, form) {
+  const client = demo.clients[clientId];
+  if (text(form.business_name) === "") {
+    throw new Problem("Please enter the business name.");
+  }
+  if (!demo.states[form.state]) {
+    throw new Problem("Please choose a state.");
+  }
+  const hours = checkHours(form.opening_hours, "");
+  const staff = [];
+  for (const person of form.staff || []) {
+    if (text(person.name) === "") {
+      continue;
+    }
+    const days = [];
+    for (const day of person.days || []) {
+      if (WEEK.includes(day)) {
+        days.push(day);
+      }
+    }
+    staff.push({ name: text(person.name), section: person.section || "", senior: !!person.senior, days: days });
+  }
+  const services = [];
+  for (const item of form.services || []) {
+    const name = text(item.name);
+    if (name === "") {
+      continue;
+    }
+    const price = numberOf(item.price, name + ": the price", "");
+    const senior = text(item.senior_price) === "" ? price : numberOf(item.senior_price, name + ": the price", "");
+    const minutes = Math.round(numberOf(item.minutes, name + ": the length", ""));
+    if (minutes < 5) {
+      throw new Problem(name + ": please check the price and the length.");
+    }
+    services.push({ name: name, section: item.section || "", category: item.category || "cut", price: price,
+      senior_price: senior, minutes: minutes, patch_test: !!item.patch_test, also: item.also || [] });
+  }
+  Object.assign(client.business, { business_name: text(form.business_name), business_type: text(form.business_type),
+    address: text(form.address), parking: text(form.parking), state: form.state, opening_hours: hours, staff: staff, services: services });
+  return { ok: true };
+}
+
+// ---------- New client (like admin/new_client.py) ----------
+
+function sayMoney(amount) {
+  return amount === Math.round(amount) ? "$" + amount : "$" + amount.toFixed(2);
+}
+
+function sayList(words) {
+  if (words.length <= 1) {
+    return words.join("");
+  }
+  return words.slice(0, -1).join(", ") + " and " + words[words.length - 1];
+}
+
+function filled(rows, key) {
+  const kept = [];
+  for (const row of rows || []) {
+    if (text(row[key]) !== "") {
+      kept.push(row);
+    }
+  }
+  return kept;
+}
+
+function createClient(form) {
+  const on = form.sections || {};
+  const id = text(form.id).toLowerCase();
+  const name = text(form.business_name);
+  if (name === "") {
+    throw new Problem("A1: please enter the business name.");
+  }
+  if (!/^[a-z][a-z0-9_]{1,30}$/.test(id)) {
+    throw new Problem("A1: the short name must start with a letter and use only lower case letters, numbers and _ (like city_barbers).");
+  }
+  if (text(form.business_type) === "") {
+    throw new Problem("A1: please enter the business type, like barber shop or dental clinic.");
+  }
+  if (text(form.address) === "") {
+    throw new Problem("A1: please enter the address.");
+  }
+  if (!demo.states[form.state]) {
+    throw new Problem("A1: please choose a state.");
+  }
+  if (demo.clients[id]) {
+    throw new Problem("A1: there is already a client called " + id + ".");
+  }
+  const hours = checkHours(form.opening_hours, "A2: ");
+  const openDays = [];
+  for (const day of WEEK) {
+    if (hours[day].length === 2) {
+      openDays.push(day);
+    }
+  }
+  const envName = text(form.transfer_env) || "TRANSFER_NUMBER";
+  if (!/^[A-Z][A-Z0-9_]*$/.test(envName)) {
+    throw new Problem("A3: the name in .env must use capital letters, numbers and _ (like TRANSFER_NUMBER_CITY_BARBERS).");
+  }
+  const rules = form.booking || {};
+  const late = numberOf(rules.late_limit_minutes, "the late arrival limit", "A4: ");
+  const lastShort = numberOf(rules.last_short_minutes, "the last booking time for short services", "A4: ");
+  const lastLong = numberOf(rules.last_long_minutes, "the last booking time for long services", "A4: ");
+  const notice = numberOf(rules.cancellation_notice_hours, "the cancellation notice", "A4: ");
+  const fee = numberOf(rules.cancellation_fee || 0, "the cancellation fee", "A4: ");
+
+  // B1 staff
+  let staff = [];
+  const goodAt = [];
+  if (on.staff) {
+    for (const person of filled(form.staff, "name")) {
+      const days = [];
+      for (const day of person.days || []) {
+        if (openDays.includes(day)) {
+          days.push(day);
+        }
+      }
+      if (days.length === 0) {
+        throw new Problem("B1: please tick the days " + text(person.name) + " works. They must be days the business is open.");
+      }
+      for (const other of staff) {
+        if (other.name.toLowerCase() === text(person.name).toLowerCase()) {
+          throw new Problem("B1: " + other.name + " is in the staff list twice.");
+        }
+      }
+      staff.push({ name: text(person.name), section: person.section || "", senior: !!person.senior, days: days });
+      if (text(person.good_at) !== "") {
+        goodAt.push(text(person.name) + " is good at " + text(person.good_at));
+      }
+    }
+    if (staff.length === 0) {
+      throw new Problem("B1: add at least one staff member, or turn this section off.");
+    }
+  } else {
+    staff = [{ name: "Team", section: "", senior: false, days: openDays }];
+  }
+
+  // A5 services
+  const services = [];
+  const facts = [];
+  for (const item of filled(form.services, "name")) {
+    const serviceName = text(item.name);
+    for (const other of services) {
+      if (other.name.toLowerCase() === serviceName.toLowerCase()) {
+        throw new Problem("A5: " + serviceName + " is in the services list twice.");
+      }
+    }
+    const price = numberOf(item.price, "the price of " + serviceName, "A5: ");
+    const senior = on.staff && text(item.senior_price) !== "" ? numberOf(item.senior_price, "the higher level price of " + serviceName, "A5: ") : price;
+    const minutes = Math.round(numberOf(item.minutes, "the length of " + serviceName, "A5: "));
+    if (minutes < 5) {
+      throw new Problem("A5: please check the length of " + serviceName + ".");
+    }
+    const section = on.staff ? (item.section || "") : "";
+    let someone = false;
+    for (const person of staff) {
+      if (person.section === section) {
+        someone = true;
+      }
+    }
+    if (!someone) {
+      if (section === "") {
+        throw new Problem("B1: nobody is set to 'Both' to do " + serviceName + ". Set a staff member to Both, or choose a section for the service.");
+      }
+      throw new Problem("B1: nobody works in the " + section + "'s section to do " + serviceName + ".");
+    }
+    const service = { name: serviceName, section: section, category: item.category || "cut", price: price, senior_price: senior,
+      minutes: minutes, patch_test: !!on.safety_checks && !!item.patch_test, also: [] };
+    services.push(service);
+    let sentence = serviceName + " costs " + sayMoney(price);
+    if (senior !== price) {
+      sentence += ", or " + sayMoney(senior) + " with a senior staff member";
+    }
+    sentence += ". It takes about " + minutes + " minutes.";
+    if (text(item.notes) !== "") {
+      sentence += " " + text(item.notes);
+    }
+    facts.push({ topic: serviceName, text: sentence });
+  }
+  if (services.length === 0) {
+    throw new Problem("A5: add at least one service, so Ava has something to book.");
+  }
+  const serviceNames = [];
+  for (const service of services) {
+    serviceNames.push(service.name);
+  }
+  facts.push({ topic: "Services we offer", text: "We offer " + sayList(serviceNames) + "." });
+
+  // The other facts for the knowledge base
+  function add(topic, sentence) {
+    if (text(sentence) !== "") {
+      facts.push({ topic: topic, text: text(sentence) });
+    }
+  }
+  add("About " + name, form.description);
+  if (text(form.payment_methods) !== "") {
+    add("Payment methods", "We accept " + text(form.payment_methods) + ".");
+  }
+  if (text(rules.how_to_book) !== "") {
+    add("How to book", "You can book by " + text(rules.how_to_book) + ".");
+  }
+  if (late > 0) {
+    add("Running late", "If you are more than " + late + " minutes late, we may need to move your appointment.");
+  }
+  let cancelSentence = notice > 0 ? "Please let us know at least " + notice + " hours before if you need to cancel or change." : "";
+  cancelSentence += fee > 0 ? " Late cancellations and no shows cost " + sayMoney(fee) + "." : " There is no cancellation fee.";
+  add("Cancellation policy", cancelSentence);
+  for (const row of filled(form.faqs, "question")) {
+    if (text(row.answer) === "") {
+      throw new Problem("A6: please write the answer to \"" + text(row.question) + "\".");
+    }
+    add(text(row.question), row.answer);
+  }
+  if (goodAt.length > 0) {
+    add("Our team", sayList(goodAt) + ".");
+  }
+  if (on.products) {
+    for (const row of filled(form.products, "name")) {
+      add(text(row.name), text(row.name) + (text(row.price) ? " costs " + sayMoney(Number(row.price)) : "") + (text(row.warranty) ? " and has a " + text(row.warranty) + " warranty" : "") + ".");
+    }
+    add("Returns, faulty products", (text((form.returns || {}).faulty) + " Faulty products are always covered by the Australian Consumer Law.").trim());
+  }
+  const parking = form.parking || {};
+  if (on.parking && text(parking.best) !== "") {
+    add("Parking", "The best place to park is " + text(parking.best) + ".");
+  }
+  if (on.safety_checks) {
+    const checks = filled(form.safety_checks, "check");
+    if (checks.length === 0) {
+      throw new Problem("B4: add at least one check, or turn this section off.");
+    }
+    for (const row of checks) {
+      add(text(row.check), text(row.check) + (text(row.needed_for) ? " is needed for " + text(row.needed_for) : "") + (text(row.when) ? ", " + text(row.when) : "") + ".");
+    }
+  }
+  if (on.campaigns && filled(form.campaigns, "name").length === 0) {
+    throw new Problem("B5: add at least one campaign, or turn this section off.");
+  }
+  if (on.extra_details) {
+    for (const row of filled(form.extra, "detail")) {
+      add(text(row.detail), row.answer);
+    }
+  }
+
+  const transfer = ["caller_asks_for_person"];
+  for (const reason of form.transfer_when || []) {
+    transfer.push(reason);
+  }
+  const recording = form.recording || {};
+  demo.clients[id] = {
+    business: { business_name: name, business_type: text(form.business_type), address: text(form.address),
+      parking: on.parking ? text(parking.best) : "", state: form.state, opening_hours: hours, staff: staff, services: services },
+    settings: { agent_name: text(form.agent_name) || "Ava", recording_enabled: !!recording.enabled,
+      recording_message: text(recording.message) || "This call may be recorded for quality and training purposes.",
+      retention_days: Number(recording.retention_days) || 30, transfer_when: transfer, transfer_number_set: false },
+    rules: { cut: lastShort, colour: lastLong },
+    knowledge: { entries: facts, quick: [] },
+  };
+  return { ok: true, id: id, facts: facts.length, message: "" };
+}
+
+// ---------- The answers to each "/api/..." request ----------
+
+function clientFrom(path) {
+  const id = decodeURIComponent(path.split("/")[3] || "");
+  if (!demo.clients[id]) {
+    throw new Problem("There is no client called " + id, 404);
+  }
+  return id;
+}
+
+function upcomingHolidays(state) {
+  const today = dayText(new Date());
+  const list = [];
+  for (const holiday of demo.holidays[state] || []) {
+    if (holiday.day >= today && list.length < 8) {
+      list.push(holiday);
+    }
+  }
+  return list;
+}
+
+function findBooking(id) {
+  for (const item of demo.bookings) {
+    if (item.id === Number(id)) {
+      return item;
+    }
+  }
+  throw new Problem("That booking doesn't exist.", 404);
+}
+
+function answer(method, path, query, body) {
+  if (path === "/api/clients" && method === "GET") {
+    const clients = [];
+    for (const id in demo.clients) {
+      clients.push({ id: id, name: demo.clients[id].business.business_name });
+    }
+    return { active: demo.active, clients: clients };
+  }
+  if (path === "/api/clients" && method === "POST") {
+    return createClient(body);
+  }
+  if (/^\/api\/clients\/[^/]+\/business$/.test(path)) {
+    const id = clientFrom(path);
+    if (method === "PUT") {
+      return saveBusiness(id, body);
+    }
+    const business = demo.clients[id].business;
+    return Object.assign(JSON.parse(JSON.stringify(business)), { states: demo.states, holidays: upcomingHolidays(business.state) });
+  }
+  if (/^\/api\/clients\/[^/]+\/settings$/.test(path)) {
+    const id = clientFrom(path);
+    const client = demo.clients[id];
+    if (method === "PUT") {
+      const days = Number(body.retention_days);
+      if (text(body.retention_days) === "" || isNaN(days)) {
+        throw new Problem("Delete after must be a number of days.");
+      }
+      if (days < 1 || days > 365) {
+        throw new Problem("Delete after must be between 1 and 365 days.");
+      }
+      const reasons = ["caller_asks_for_person"];
+      for (const reason of ["complaint", "refund_request", "health_problem"]) {
+        if ((body.transfer_when || []).includes(reason)) {
+          reasons.push(reason);
+        }
+      }
+      for (const reason of client.settings.transfer_when) {
+        if (!reasons.includes(reason) && !["complaint", "refund_request", "health_problem"].includes(reason)) {
+          reasons.push(reason);
+        }
+      }
+      Object.assign(client.settings, { agent_name: text(body.agent_name) || "Ava", recording_enabled: !!body.recording_enabled,
+        recording_message: text(body.recording_message), retention_days: days, transfer_when: reasons });
+      demo.global.llm = body.llm;
+      demo.global.quick_answers = !!body.quick_answers;
+      return { ok: true };
+    }
+    return Object.assign(JSON.parse(JSON.stringify(client.settings)), { llm: demo.global.llm, quick_answers: demo.global.quick_answers, is_active: id === demo.active });
+  }
+  if (/^\/api\/clients\/[^/]+\/knowledge$/.test(path)) {
+    const id = clientFrom(path);
+    const knowledge = demo.clients[id].knowledge;
+    if (method === "PUT") {
+      const entries = [];
+      for (const entry of body.entries || []) {
+        const topic = text(entry.topic);
+        const said = text(entry.text);
+        if (topic === "" && said === "") {
+          continue;
+        }
+        if (topic === "" || said === "") {
+          throw new Problem("Every fact needs a topic and what Ava says.");
+        }
+        entries.push({ topic: topic, text: said });
+      }
+      knowledge.entries = entries;
+      for (const changed of body.quick || []) {
+        for (const quick of knowledge.quick) {
+          if (quick.topic === changed.topic && text(changed.say) !== "") {
+            quick.say = text(changed.say);
+          }
+        }
+      }
+      return { ok: true, message: "" };
+    }
+    return JSON.parse(JSON.stringify(knowledge));
+  }
+  if (path === "/api/bookings") {
+    const day = query.get("day") || "";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+      throw new Problem("The day must look like 2027-01-05.");
+    }
+    const list = [];
+    for (const item of demo.bookings) {
+      if (item.day === day) {
+        list.push({ id: item.id, time: item.time, customer: item.customer, phone: item.phone, service: item.service,
+          staff: item.staff, price: item.price, status: item.status });
+      }
+    }
+    list.sort(function (a, b) { return a.time < b.time ? -1 : 1; });
+    const staff = [];
+    for (const person of demo.clients[demo.active].business.staff) {
+      staff.push(person.name);
+    }
+    return { day: day, said: sayDate(day), bookings: list, staff: staff };
+  }
+  if (path === "/api/free-times") {
+    return freeTimes(findBooking(query.get("booking_id")), query.get("day") || "", query.get("staff") || "");
+  }
+  let match = path.match(/^\/api\/bookings\/(\d+)\/(move|cancel)$/);
+  if (match && method === "POST") {
+    const item = findBooking(match[1]);
+    if (item.status !== "booked") {
+      throw new Problem("That booking is already cancelled.");
+    }
+    if (match[2] === "cancel") {
+      item.status = "cancelled";
+      return { ok: true };
+    }
+    const free = freeTimes(item, body.day || "", body.staff || "");
+    let found = null;
+    for (const slot of free.times) {
+      if (slot.time === body.time) {
+        found = slot;
+      }
+    }
+    if (!found) {
+      throw new Problem("That time is no longer free. Press Find free times again.");
+    }
+    item.day = body.day;
+    item.time = body.time;
+    item.staff = found.staff;
+    return { ok: true, service: item.service, staff: item.staff, date: sayDate(item.day), time: sayTime(item.time) };
+  }
+  if (path === "/api/recordings") {
+    const calls = [];
+    for (const call of demo.calls) {
+      calls.push({ day: call.day, call_id: call.call_id, seconds: call.seconds, saved: call.saved, deleted_on: call.deleted_on });
+    }
+    return { calls: calls, recording_on: demo.clients[demo.active].settings.recording_enabled };
+  }
+  match = path.match(/^\/api\/recordings\/([^/]+)\/([^/]+)(\/transcript)?$/);
+  if (match) {
+    for (let i = 0; i < demo.calls.length; i++) {
+      const call = demo.calls[i];
+      if (call.day === match[1] && call.call_id === decodeURIComponent(match[2])) {
+        if (method === "DELETE") {
+          demo.calls.splice(i, 1);
+          return { ok: true };
+        }
+        return { text: call.text };
+      }
+    }
+    throw new Problem("That recording doesn't exist.", 404);
+  }
+  throw new Problem("Not found", 404);
+}
+
+// The pages call fetch("/api/..."). In the demo, those requests are answered here.
+const realFetch = window.fetch.bind(window);
+window.fetch = async function (input, options) {
+  const address = typeof input === "string" ? input : input.url;
+  if (!address.startsWith("/api/")) {
+    return realFetch(input, options);
+  }
+  const url = new URL(address, "https://demo.local");
+  const method = (options && options.method) || "GET";
+  let body = null;
+  if (options && options.body) {
+    body = JSON.parse(options.body);
+  }
+  await new Promise(function (done) { setTimeout(done, 120); }); // feels like a real server
+  try {
+    const data = answer(method, url.pathname, url.searchParams, body);
+    if (method !== "GET") {
+      saveDemo();
+    }
+    return new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } });
+  } catch (error) {
+    const status = error.status || 500;
+    return new Response(JSON.stringify({ detail: error.message }), { status: status, headers: { "Content-Type": "application/json" } });
+  }
+};
+
+// This page can't show browser pop ups, so "Are you sure?" questions are answered yes. Reset demo data undoes everything.
+window.confirm = function () {
+  return true;
+};
+
+// Recordings in the demo have a transcript but no audio, so the audio player and download link become a short note.
+new MutationObserver(function () {
+  for (const player of document.querySelectorAll('audio[src^="/api/"]')) {
+    const note = document.createElement("p");
+    note.className = "note";
+    note.textContent = "Demo: the sample calls have no audio. In the real version you can listen to the call here and download it.";
+    player.replaceWith(note);
+  }
+  for (const link of document.querySelectorAll('a[download]')) {
+    link.remove();
+  }
+}).observe(document.documentElement, { childList: true, subtree: true });
+
+loadDemo();
+window.resetDemo = resetDemo;
+}
+</script>
+<script>
+// Ava admin: loads the data from admin/server.py and makes the buttons work.
+// Plain JavaScript, no framework. Each page has a "load" function and a "save" function.
+
+const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+
+let activeClient = "";    // the client Ava answers for (config/settings.yaml)
+let selectedClient = "";  // the client chosen in the menu
+let currentPage = "calls";
+let movingBooking = null; // the booking being moved, or null
+
+
+// ---------- Small helpers ----------
+
+// Makes text safe to put inside HTML, so a name like "<b>" is shown as text and never runs as code.
+function escapeHtml(text) {
+  return String(text ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+// Asks the server for data. Shows the server's message if something goes wrong.
+async function api(path, method = "GET", body = null) {
+  const options = { method: method, headers: {} };
+  if (body !== null) {
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(body);
+  }
+  const response = await fetch(path, options);
+  let data = {};
+  try {
+    data = await response.json();
+  } catch (error) {
+    data = {};
+  }
+  if (!response.ok) {
+    throw new Error(data.detail || "Something went wrong (" + response.status + ")");
+  }
+  return data;
+}
+
+function showMessage(text, good) {
+  const box = document.getElementById("message");
+  if (!text) {
+    box.className = "";
+    box.textContent = "";
+    return;
+  }
+  box.className = good ? "message good" : "message bad";
+  box.textContent = text;
+  window.scrollTo(0, 0);
+}
+
+function money(amount) {
+  if (amount === Math.round(amount)) {
+    return "$" + amount;
+  }
+  return "$" + amount.toFixed(2);
+}
+
+function niceTime(hhmm) {
+  // "14:30" -> "2:30 PM"
+  let hour = Number(hhmm.slice(0, 2));
+  const minute = hhmm.slice(3, 5);
+  const ending = hour < 12 ? "AM" : "PM";
+  hour = hour % 12;
+  if (hour === 0) {
+    hour = 12;
+  }
+  return hour + ":" + minute + " " + ending;
+}
+
+function niceDay(dayText) {
+  // "2027-01-29" -> "29 Jan 2027"
+  return new Date(dayText + "T12:00:00").toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+}
+
+function capital(word) {
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+function todayText() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return now.getFullYear() + "-" + month + "-" + day;
+}
+
+function addDays(dayText, count) {
+  const day = new Date(dayText + "T12:00:00");
+  day.setDate(day.getDate() + count);
+  const month = String(day.getMonth() + 1).padStart(2, "0");
+  const date = String(day.getDate()).padStart(2, "0");
+  return day.getFullYear() + "-" + month + "-" + date;
+}
+
+
+// ---------- Clients and pages ----------
+
+async function loadClients(chooseId) {
+  const data = await api("/api/clients");
+  activeClient = data.active;
+  const picker = document.getElementById("client-picker");
+  picker.innerHTML = "";
+  for (const client of data.clients) {
+    const option = document.createElement("option");
+    option.value = client.id;
+    option.textContent = client.name;
+    picker.appendChild(option);
+  }
+  selectedClient = chooseId || selectedClient || activeClient;
+  picker.value = selectedClient;
+  updateActiveNote();
+}
+
+function updateActiveNote() {
+  const note = document.getElementById("active-note");
+  if (selectedClient === activeClient) {
+    note.textContent = "Ava answers calls for this client.";
+  } else {
+    note.textContent = "Not the active client. Ava answers for the client in config/settings.yaml.";
+  }
+}
+
+function showPage(name) {
+  currentPage = name;
+  showMessage("");
+  for (const button of document.querySelectorAll(".menu-links button")) {
+    if (button.dataset.page === name) {
+      button.classList.add("current");
+      button.setAttribute("aria-current", "page");
+    } else {
+      button.classList.remove("current");
+      button.removeAttribute("aria-current");
+    }
+  }
+  for (const page of document.querySelectorAll(".page")) {
+    page.hidden = page.id !== "page-" + name;
+  }
+  loadPage();
+}
+
+async function loadPage() {
+  try {
+    if (currentPage === "calls") {
+      await loadCalls();
+    } else if (currentPage === "bookings") {
+      await loadBookings(document.getElementById("booking-day").value || todayText());
+    } else if (currentPage === "business") {
+      await loadBusiness();
+    } else if (currentPage === "settings") {
+      await loadSettings();
+    }
+  } catch (error) {
+    showMessage(error.message, false);
+  }
+}
+
+// Bookings and recordings come from the database and storage, which only hold the active client.
+function onlyForActiveClient(tableBody, columns) {
+  if (selectedClient === activeClient) {
+    return false;
+  }
+  tableBody.innerHTML = '<tr><td colspan="' + columns + '">This is shown for the active client only, because the booking database holds one business at a time.</td></tr>';
+  return true;
+}
+
+
+// ---------- Calls and recordings ----------
+
+async function loadCalls() {
+  const rows = document.getElementById("calls-rows");
+  if (onlyForActiveClient(rows, 4)) {
+    return;
+  }
+  const data = await api("/api/recordings");
+  rows.innerHTML = "";
+  if (data.calls.length === 0) {
+    rows.innerHTML = '<tr><td colspan="4">No recorded calls yet.</td></tr>';
+    return;
+  }
+  for (const call of data.calls) {
+    const when = new Date(call.saved).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+    const minutes = Math.floor(call.seconds / 60);
+    const seconds = call.seconds % 60;
+    const row = document.createElement("tr");
+    row.innerHTML =
+      "<td><b>" + escapeHtml(when) + "</b></td>" +
+      "<td>" + minutes + " min " + seconds + " s</td>" +
+      "<td>" + escapeHtml(niceDay(call.deleted_on)) + "</td>" +
+      '<td><button class="plain" type="button">Open</button></td>';
+    row.querySelector("button").addEventListener("click", function () {
+      for (const other of rows.querySelectorAll("tr")) {
+        other.classList.remove("picked");
+      }
+      row.classList.add("picked");
+      openCall(call, when);
+    });
+    rows.appendChild(row);
+  }
+}
+
+async function openCall(call, when) {
+  const detail = document.getElementById("call-detail");
+  const address = "/api/recordings/" + call.day + "/" + encodeURIComponent(call.call_id);
+  const data = await api(address + "/transcript");
+  detail.innerHTML =
+    "<h2>Call on " + escapeHtml(when) + "</h2>" +
+    '<audio controls preload="none" style="width: 100%" src="' + address + '/audio"></audio>' +
+    '<p class="muted">Caller on the left channel, Ava on the right. Deleted on ' + escapeHtml(niceDay(call.deleted_on)) + ".</p>" +
+    '<div class="transcript">' + escapeHtml(data.text || "No transcript.") + "</div>" +
+    '<div class="row">' +
+    '<a class="plain" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #D5D9E0; border-radius: 8px; text-decoration: none; color: #16181D; font-weight: 600; font-size: 14px" href="' + address + '/audio" download="' + escapeHtml(call.call_id) + '.wav">Download audio</a>' +
+    '<button class="danger" type="button" id="delete-call">Delete now</button>' +
+    "</div>";
+  document.getElementById("delete-call").addEventListener("click", async function () {
+    if (!confirm("Delete this recording and its transcript? This can't be undone.")) {
+      return;
+    }
+    try {
+      await api(address, "DELETE");
+      detail.innerHTML = '<p class="muted">The recording was deleted.</p>';
+      await loadCalls();
+    } catch (error) {
+      showMessage(error.message, false);
+    }
+  });
+}
+
+
+// ---------- Bookings ----------
+
+async function loadBookings(day) {
+  const rows = document.getElementById("booking-rows");
+  document.getElementById("booking-day").value = day;
+  document.getElementById("move-panel").hidden = true;
+  if (onlyForActiveClient(rows, 7)) {
+    return;
+  }
+  const data = await api("/api/bookings?day=" + day);
+  document.getElementById("booking-day-said").textContent = data.said;
+
+  const staffPicker = document.getElementById("move-staff");
+  staffPicker.innerHTML = "";
+  for (const name of data.staff) {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name;
+    staffPicker.appendChild(option);
+  }
+
+  rows.innerHTML = "";
+  if (data.bookings.length === 0) {
+    rows.innerHTML = '<tr><td colspan="7">No bookings on this day.</td></tr>';
+    return;
+  }
+  for (const item of data.bookings) {
+    const row = document.createElement("tr");
+    let status = '<span class="chip green">Booked</span>';
+    let buttons = '<div class="row" style="justify-content: flex-end"><button class="plain" type="button" data-do="move">Move</button><button class="danger" type="button" data-do="cancel">Cancel</button></div>';
+    if (item.status !== "booked") {
+      status = '<span class="chip">Cancelled</span>';
+      buttons = "";
+    }
+    row.innerHTML =
+      "<td><b>" + niceTime(item.time) + "</b></td>" +
+      "<td>" + escapeHtml(item.customer) + '<br><span class="muted">' + escapeHtml(item.phone) + "</span></td>" +
+      "<td>" + escapeHtml(item.service) + "</td>" +
+      "<td>" + escapeHtml(item.staff) + "</td>" +
+      "<td>" + money(item.price) + "</td>" +
+      "<td>" + status + "</td>" +
+      "<td>" + buttons + "</td>";
+    if (item.status === "booked") {
+      row.querySelector('[data-do="move"]').addEventListener("click", function () {
+        startMove(item, day);
+      });
+      row.querySelector('[data-do="cancel"]').addEventListener("click", function () {
+        cancelBooking(item, day);
+      });
+    }
+    rows.appendChild(row);
+  }
+}
+
+function startMove(item, day) {
+  movingBooking = item;
+  document.getElementById("move-title").textContent =
+    "Move " + item.customer + "'s " + item.service + " (now " + niceTime(item.time) + " with " + item.staff + ")";
+  document.getElementById("move-day").value = day;
+  document.getElementById("move-staff").value = item.staff;
+  document.getElementById("move-time").innerHTML = "";
+  document.getElementById("move-panel").hidden = false;
+  document.getElementById("move-panel").scrollIntoView({ behavior: "smooth" });
+}
+
+async function findTimes() {
+  const day = document.getElementById("move-day").value;
+  const staff = document.getElementById("move-staff").value;
+  const picker = document.getElementById("move-time");
+  picker.innerHTML = "";
+  try {
+    const data = await api("/api/free-times?booking_id=" + movingBooking.id + "&day=" + day + "&staff=" + encodeURIComponent(staff));
+    if (data.times.length === 0) {
+      showMessage(data.message || "No free times on that day.", false);
+      return;
+    }
+    showMessage("");
+    for (const free of data.times) {
+      const option = document.createElement("option");
+      option.value = free.time;
+      option.textContent = free.time + " with " + free.staff;
+      picker.appendChild(option);
+    }
+  } catch (error) {
+    showMessage(error.message, false);
+  }
+}
+
+async function saveMove() {
+  const day = document.getElementById("move-day").value;
+  const time = document.getElementById("move-time").value;
+  const staff = document.getElementById("move-staff").value;
+  if (!time) {
+    showMessage("Press Find free times and choose a time first.", false);
+    return;
+  }
+  try {
+    const answer = await api("/api/bookings/" + movingBooking.id + "/move", "POST", { day: day, time: time, staff: staff });
+    showMessage("Moved: " + answer.service + " with " + answer.staff + " on " + answer.date + " at " + answer.time + ".", true);
+    await loadBookings(document.getElementById("booking-day").value);
+  } catch (error) {
+    showMessage(error.message, false);
+  }
+}
+
+async function cancelBooking(item, day) {
+  if (!confirm("Cancel " + item.customer + "'s " + item.service + " at " + niceTime(item.time) + "?")) {
+    return;
+  }
+  try {
+    await api("/api/bookings/" + item.id + "/cancel", "POST");
+    showMessage("The booking is cancelled.", true);
+    await loadBookings(day);
+  } catch (error) {
+    showMessage(error.message, false);
+  }
+}
+
+
+// ---------- Business details ----------
+
+// One row of the opening hours table. prefix keeps the business page and the new client form apart.
+function hoursRow(prefix, day, times) {
+  const open = times && times.length === 2;
+  const row = document.createElement("tr");
+  row.innerHTML =
+    '<th scope="row">' + capital(day) + "</th>" +
+    '<td><input type="checkbox" class="' + prefix + '-open" data-day="' + day + '" aria-label="Open on ' + capital(day) + '"' + (open ? " checked" : "") + "></td>" +
+    '<td><input type="time" class="' + prefix + '-opens" data-day="' + day + '" aria-label="Opens on ' + capital(day) + '" value="' + (open ? times[0] : "09:00") + '"></td>' +
+    '<td><input type="time" class="' + prefix + '-closes" data-day="' + day + '" aria-label="Closes on ' + capital(day) + '" value="' + (open ? times[1] : "17:00") + '"></td>';
+  return row;
+}
+
+function readHours(prefix) {
+  const hours = {};
+  for (const day of DAYS) {
+    const open = document.querySelector("." + prefix + '-open[data-day="' + day + '"]').checked;
+    if (open) {
+      hours[day] = [
+        document.querySelector("." + prefix + '-opens[data-day="' + day + '"]').value,
+        document.querySelector("." + prefix + '-closes[data-day="' + day + '"]').value,
+      ];
+    } else {
+      hours[day] = null;
+    }
+  }
+  return hours;
+}
+
+function fillStates(picker, states, chosen) {
+  picker.innerHTML = "";
+  for (const code in states) {
+    const option = document.createElement("option");
+    option.value = code;
+    option.textContent = states[code];
+    picker.appendChild(option);
+  }
+  picker.value = chosen || "VIC";
+}
+
+function staffRow(person) {
+  const row = document.createElement("tr");
+  let dayBoxes = "";
+  for (const day of DAYS) {
+    const works = person.days.includes(day) ? " checked" : "";
+    dayBoxes += "<label>" + capital(day).slice(0, 3) + '<input type="checkbox" class="st-day" value="' + day + '"' + works + "></label>";
+  }
+  row.innerHTML =
+    '<td><input class="st-name" aria-label="Name" value="' + escapeHtml(person.name) + '"></td>' +
+    '<td><select class="st-section" aria-label="Section"><option value="women">Women</option><option value="men">Men</option><option value="">Both</option></select></td>' +
+    '<td><input type="checkbox" class="st-senior" aria-label="Senior"' + (person.senior ? " checked" : "") + "></td>" +
+    '<td class="days">' + dayBoxes + "</td>" +
+    '<td><button class="danger" type="button">Remove</button></td>';
+  row.querySelector(".st-section").value = person.section || "";
+  row.querySelector("button").addEventListener("click", function () {
+    row.remove();
+  });
+  return row;
+}
+
+function serviceRow(service) {
+  const row = document.createElement("tr");
+  row.innerHTML =
+    '<td><input class="sv-name" aria-label="Service" value="' + escapeHtml(service.name) + '"></td>' +
+    '<td><select class="sv-section" aria-label="Section"><option value="women">Women</option><option value="men">Men</option><option value="">Both</option></select></td>' +
+    '<td><select class="sv-category" aria-label="Type"><option value="cut">Cut</option><option value="colour">Colour</option></select></td>' +
+    '<td><input type="number" min="5" step="5" class="sv-minutes" aria-label="Minutes" value="' + escapeHtml(service.minutes) + '"></td>' +
+    '<td><input type="number" min="0" class="sv-price" aria-label="Price" value="' + escapeHtml(service.price) + '"></td>' +
+    '<td><input type="number" min="0" class="sv-senior" aria-label="Price with a senior" value="' + escapeHtml(service.senior_price) + '"></td>' +
+    '<td><input type="checkbox" class="sv-patch" aria-label="Patch test"' + (service.patch_test ? " checked" : "") + "></td>" +
+    '<td><button class="danger" type="button">Remove</button></td>';
+  row.querySelector(".sv-section").value = service.section || "";
+  row.querySelector(".sv-category").value = service.category || "cut";
+  row.dataset.also = JSON.stringify(service.also || []);
+  row.querySelector("button").addEventListener("click", function () {
+    row.remove();
+  });
+  return row;
+}
+
+async function loadBusiness() {
+  const data = await api("/api/clients/" + selectedClient + "/business");
+  document.getElementById("b-name").value = data.business_name;
+  document.getElementById("b-type").value = data.business_type;
+  document.getElementById("b-address").value = data.address;
+  document.getElementById("b-parking").value = data.parking;
+  fillStates(document.getElementById("b-state"), data.states, data.state);
+
+  const hours = document.getElementById("hours-rows");
+  hours.innerHTML = "";
+  for (const day of DAYS) {
+    hours.appendChild(hoursRow("b", day, data.opening_hours[day]));
+  }
+
+  const holidays = document.getElementById("holiday-list");
+  holidays.innerHTML = "";
+  if (data.holidays.length === 0) {
+    holidays.innerHTML = '<span class="muted">No public holidays found for this state. Add them in config/countries/au.yaml.</span>';
+  }
+  for (const holiday of data.holidays) {
+    const day = new Date(holiday.day + "T12:00:00").toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+    const chip = document.createElement("span");
+    chip.className = "chip";
+    chip.textContent = day + ": " + holiday.name;
+    holidays.appendChild(chip);
+  }
+
+  const staffRows = document.getElementById("staff-rows");
+  staffRows.innerHTML = "";
+  for (const person of data.staff) {
+    staffRows.appendChild(staffRow(person));
+  }
+  const serviceRows = document.getElementById("service-rows");
+  serviceRows.innerHTML = "";
+  for (const service of data.services) {
+    serviceRows.appendChild(serviceRow(service));
+  }
+}
+
+async function saveBusiness() {
+  const staff = [];
+  for (const row of document.querySelectorAll("#staff-rows tr")) {
+    const days = [];
+    for (const box of row.querySelectorAll(".st-day")) {
+      if (box.checked) {
+        days.push(box.value);
+      }
+    }
+    staff.push({
+      name: row.querySelector(".st-name").value,
+      section: row.querySelector(".st-section").value,
+      senior: row.querySelector(".st-senior").checked,
+      days: days,
+    });
+  }
+  const services = [];
+  for (const row of document.querySelectorAll("#service-rows tr")) {
+    services.push({
+      name: row.querySelector(".sv-name").value,
+      section: row.querySelector(".sv-section").value,
+      category: row.querySelector(".sv-category").value,
+      minutes: row.querySelector(".sv-minutes").value,
+      price: row.querySelector(".sv-price").value,
+      senior_price: row.querySelector(".sv-senior").value,
+      patch_test: row.querySelector(".sv-patch").checked,
+      also: JSON.parse(row.dataset.also || "[]"),
+    });
+  }
+  const form = {
+    business_name: document.getElementById("b-name").value,
+    business_type: document.getElementById("b-type").value,
+    address: document.getElementById("b-address").value,
+    parking: document.getElementById("b-parking").value,
+    state: document.getElementById("b-state").value,
+    opening_hours: readHours("b"),
+    staff: staff,
+    services: services,
+  };
+  try {
+    await api("/api/clients/" + selectedClient + "/business", "PUT", form);
+    showMessage("Saved. Ava uses the changes after she is started again.", true);
+    await loadClients(selectedClient);
+    await loadBusiness();
+  } catch (error) {
+    showMessage(error.message, false);
+  }
+}
+
+
+// ---------- Knowledge and settings ----------
+
+function factRow(fact) {
+  const row = document.createElement("tr");
+  row.innerHTML =
+    '<td><input class="f-topic" aria-label="Topic" value="' + escapeHtml(fact.topic) + '"></td>' +
+    '<td><textarea class="f-text" aria-label="What Ava says" rows="2" style="width: 100%">' + escapeHtml(fact.text) + "</textarea></td>" +
+    '<td><button class="danger" type="button">Remove</button></td>';
+  row.querySelector("button").addEventListener("click", function () {
+    row.remove();
+  });
+  return row;
+}
+
+async function loadSettings() {
+  const settings = await api("/api/clients/" + selectedClient + "/settings");
+  document.getElementById("s-recording").checked = settings.recording_enabled;
+  document.getElementById("s-message").value = settings.recording_message;
+  document.getElementById("s-days").value = settings.retention_days;
+  document.getElementById("s-agent").value = settings.agent_name;
+  document.getElementById("s-llm").value = settings.llm;
+  document.getElementById("s-quick").checked = settings.quick_answers;
+  for (const box of document.querySelectorAll(".s-transfer")) {
+    box.checked = settings.transfer_when.includes(box.value);
+  }
+  let numberText = "No staff number is set. Add TRANSFER_NUMBER to .env.";
+  if (settings.transfer_number_set) {
+    numberText = "The staff number is set in .env. Calls are only put through during opening hours.";
+  }
+  document.getElementById("s-transfer-number").textContent = numberText;
+
+  const knowledge = await api("/api/clients/" + selectedClient + "/knowledge");
+  const facts = document.getElementById("fact-rows");
+  facts.innerHTML = "";
+  for (const fact of knowledge.entries) {
+    facts.appendChild(factRow(fact));
+  }
+  const quick = document.getElementById("quick-rows");
+  quick.innerHTML = "";
+  if (knowledge.quick.length === 0) {
+    quick.innerHTML = '<tr><td colspan="2">No quick answers for this client yet.</td></tr>';
+  }
+  for (const answer of knowledge.quick) {
+    const row = document.createElement("tr");
+    row.innerHTML =
+      "<th scope=\"row\">" + escapeHtml(answer.topic) + "</th>" +
+      '<td><textarea class="q-say" aria-label="What Ava says for ' + escapeHtml(answer.topic) + '" rows="2" style="width: 100%">' + escapeHtml(answer.say) + "</textarea></td>";
+    row.dataset.topic = answer.topic;
+    quick.appendChild(row);
+  }
+}
+
+async function saveSettings() {
+  const transfer = [];
+  for (const box of document.querySelectorAll(".s-transfer")) {
+    if (box.checked) {
+      transfer.push(box.value);
+    }
+  }
+  const settings = {
+    recording_enabled: document.getElementById("s-recording").checked,
+    recording_message: document.getElementById("s-message").value,
+    retention_days: document.getElementById("s-days").value,
+    agent_name: document.getElementById("s-agent").value,
+    transfer_when: transfer,
+    llm: document.getElementById("s-llm").value,
+    quick_answers: document.getElementById("s-quick").checked,
+  };
+  const entries = [];
+  for (const row of document.querySelectorAll("#fact-rows tr")) {
+    entries.push({ topic: row.querySelector(".f-topic").value, text: row.querySelector(".f-text").value });
+  }
+  const quick = [];
+  for (const row of document.querySelectorAll("#quick-rows tr")) {
+    if (row.dataset.topic) {
+      quick.push({ topic: row.dataset.topic, say: row.querySelector(".q-say").value });
+    }
+  }
+  try {
+    await api("/api/clients/" + selectedClient + "/settings", "PUT", settings);
+    const answer = await api("/api/clients/" + selectedClient + "/knowledge", "PUT", { entries: entries, quick: quick });
+    showMessage(answer.message || "Saved. Ava uses the changes after she is started again.", !answer.message);
+    await loadSettings();
+  } catch (error) {
+    showMessage(error.message, false);
+  }
+}
+
+
+// ---------- New client ----------
+// The form follows the business onboarding template: A1 to A7 for every business, B1 to B6 turned on or off,
+// then the test questions. admin/new_client.py checks it and makes the files.
+
+const SECTIONS = [["", "Both"], ["women", "Women"], ["men", "Men"]];
+
+// The lists of the template. Each column has a key (the name the server uses), a label and a type.
+const NEW_LISTS = {
+  services: {
+    rows: 1, add: "Add a service",
+    columns: [
+      { key: "name", label: "Service" },
+      { key: "section", label: "Section", type: "select", options: SECTIONS },
+      { key: "category", label: "Last booking rule", type: "select", options: [["cut", "Short (like a cut)"], ["colour", "Long (like colour)"]] },
+      { key: "price", label: "Price (AUD, incl. GST)", type: "number" },
+      { key: "senior_price", label: "Higher level price", type: "number" },
+      { key: "minutes", label: "Minutes", type: "number" },
+      { key: "patch_test", label: "Needs a check", type: "checkbox" },
+      { key: "notes", label: "Notes" },
+    ],
+  },
+  faqs: { rows: 3, add: "Add a question", columns: [{ key: "question", label: "Question" }, { key: "answer", label: "Answer" }] },
+  staff: {
+    rows: 1, add: "Add a staff member",
+    columns: [
+      { key: "name", label: "Name" },
+      { key: "section", label: "Team or section", type: "select", options: SECTIONS },
+      { key: "senior", label: "Senior", type: "checkbox" },
+      { key: "good_at", label: "Good at" },
+      { key: "days", label: "Working days", type: "days" },
+    ],
+  },
+  products: { rows: 1, add: "Add a product", columns: [{ key: "name", label: "Product" }, { key: "price", label: "Price", type: "number" }, { key: "warranty", label: "Warranty" }] },
+  problems: { rows: 1, add: "Add a problem", columns: [{ key: "problem", label: "Common problem" }, { key: "fixes", label: "Simple fixes Ava can suggest" }, { key: "if_not", label: "If it still does not work" }] },
+  safety_checks: { rows: 1, add: "Add a check", columns: [{ key: "check", label: "Check" }, { key: "needed_for", label: "Needed for" }, { key: "when", label: "When" }] },
+  campaigns: {
+    rows: 1, add: "Add a campaign",
+    columns: [
+      { key: "name", label: "Campaign name" }, { key: "who", label: "Who to call" }, { key: "offer", label: "Offer" },
+      { key: "valid_until", label: "Valid until", type: "date" }, { key: "attempts", label: "Call attempts", type: "number" },
+    ],
+  },
+  extra: { rows: 1, add: "Add a detail", columns: [{ key: "detail", label: "Detail" }, { key: "answer", label: "Answer" }] },
+  tests: { rows: 10, add: "Add a question", columns: [{ key: "use_case", label: "Use case" }, { key: "says", label: "Caller says" }, { key: "answer", label: "A correct answer" }] },
+};
+
+let newStep = 0;
+
+// One cell of a list row.
+function listCell(column) {
+  const label = ' aria-label="' + column.label + '"';
+  if (column.type === "select") {
+    let options = "";
+    for (const option of column.options) {
+      options += '<option value="' + option[0] + '">' + option[1] + "</option>";
+    }
+    return '<td><select data-key="' + column.key + '"' + label + ">" + options + "</select></td>";
+  }
+  if (column.type === "checkbox") {
+    return '<td><input type="checkbox" data-key="' + column.key + '"' + label + "></td>";
+  }
+  if (column.type === "days") {
+    let boxes = "";
+    for (const day of DAYS) {
+      boxes += "<label>" + capital(day).slice(0, 3) + '<input type="checkbox" class="day-box" value="' + day + '"></label>';
+    }
+    return '<td class="days" data-key="days">' + boxes + "</td>";
+  }
+  let type = "text";
+  if (column.type === "number") {
+    type = "number";
+  }
+  if (column.type === "date") {
+    type = "date";
+  }
+  return '<td><input type="' + type + '" data-key="' + column.key + '"' + label + (type === "number" ? ' min="0"' : "") + "></td>";
+}
+
+function addListRow(name) {
+  const list = NEW_LISTS[name];
+  const row = document.createElement("tr");
+  let cells = "";
+  for (const column of list.columns) {
+    cells += listCell(column);
+  }
+  row.innerHTML = cells + '<td><button class="danger" type="button">Remove</button></td>';
+  row.querySelector("button").addEventListener("click", function () {
+    row.remove();
+  });
+  document.getElementById("nl-" + name).appendChild(row);
+  return row;
+}
+
+// Builds the table of each list in the form, with its empty rows and an "Add" button.
+function buildLists() {
+  for (const box of document.querySelectorAll("#new-client-form .list-box")) {
+    const name = box.dataset.list;
+    const list = NEW_LISTS[name];
+    let heads = "";
+    for (const column of list.columns) {
+      heads += '<th scope="col">' + column.label + "</th>";
+    }
+    box.innerHTML =
+      '<div class="table-box"><table><thead><tr>' + heads + '<th scope="col"><span class="hidden-label">Remove</span></th></tr></thead>' +
+      '<tbody id="nl-' + name + '"></tbody></table></div>' +
+      '<div><button class="plain" type="button">' + list.add + "</button></div>";
+    box.querySelector("div > button").addEventListener("click", function () {
+      addListRow(name);
+    });
+    for (let i = 0; i < list.rows; i++) {
+      addListRow(name);
+    }
+  }
+}
+
+// Reads a list back as rows like {name: "Skin fade", price: "55", ...}.
+function readList(name) {
+  const rows = [];
+  for (const row of document.querySelectorAll("#nl-" + name + " tr")) {
+    const item = {};
+    for (const cell of row.querySelectorAll("[data-key]")) {
+      const key = cell.dataset.key;
+      if (key === "days") {
+        item.days = [];
+        for (const box of cell.querySelectorAll(".day-box")) {
+          if (box.checked) {
+            item.days.push(box.value);
+          }
+        }
+      } else if (cell.type === "checkbox") {
+        item[key] = cell.checked;
+      } else {
+        item[key] = cell.value;
+      }
+    }
+    rows.push(item);
+  }
+  return rows;
+}
+
+function value(id) {
+  return document.getElementById(id).value;
+}
+
+function ticked(id) {
+  return document.getElementById(id).checked;
+}
+
+function switchOn(section) {
+  return document.querySelector('.n-switch[data-section="' + section + '"]').checked;
+}
+
+// Shows or hides the fields of each Part B section, from its switch.
+function showSwitches() {
+  for (const box of document.querySelectorAll(".n-switch")) {
+    const section = box.dataset.section;
+    for (const part of document.querySelectorAll('.when-on[data-section="' + section + '"]')) {
+      part.hidden = !box.checked;
+    }
+    for (const part of document.querySelectorAll('.when-off[data-section="' + section + '"]')) {
+      part.hidden = box.checked;
+    }
+  }
+  showSteps();
+}
+
+function allSteps() {
+  return document.querySelectorAll("#new-client-form .step");
+}
+
+// The step buttons at the top. A Part B section that is off is shown in grey.
+function showSteps() {
+  const nav = document.getElementById("n-steps");
+  nav.innerHTML = "";
+  const steps = allSteps();
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i];
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    let part = step.dataset.part;
+    if (part === "T" || part === "done") {
+      part = "";
+    }
+    button.textContent = (part ? part + " " : "") + step.dataset.title;
+    if (i === newStep) {
+      button.className = "current";
+      button.setAttribute("aria-current", "step");
+    } else {
+      const box = step.querySelector(".n-switch");
+      if (box && !box.checked) {
+        button.className = "off";
+      }
+    }
+    button.addEventListener("click", function () {
+      goToStep(i);
+    });
+    item.appendChild(button);
+    nav.appendChild(item);
+  }
+}
+
+function goToStep(number) {
+  const steps = allSteps();
+  newStep = number;
+  for (let i = 0; i < steps.length; i++) {
+    steps[i].hidden = i !== number;
+  }
+  const last = number === steps.length - 1;
+  document.getElementById("n-back").disabled = number === 0;
+  document.getElementById("n-next").hidden = last;
+  document.getElementById("n-create").hidden = !last;
+  if (last) {
+    showReview();
+  }
+  showSteps();
+  document.querySelector("#new-client-form .wizard-body").scrollTop = 0;
+}
+
+function nextStep() {
+  // The first step needs its required boxes before going on.
+  if (newStep === 0) {
+    for (const box of allSteps()[0].querySelectorAll("input[required]")) {
+      if (box.value.trim() === "") {
+        box.reportValidity();
+        box.focus();
+        return;
+      }
+    }
+  }
+  document.getElementById("n-message").textContent = "";
+  document.getElementById("n-message").className = "";
+  goToStep(newStep + 1);
+}
+
+// Everything in the form, in the shape admin/new_client.py reads.
+function readNewClient() {
+  const transferWhen = [];
+  for (const box of document.querySelectorAll(".n-transfer")) {
+    if (box.checked) {
+      transferWhen.push(box.value);
+    }
+  }
+  const sections = {};
+  for (const box of document.querySelectorAll(".n-switch")) {
+    sections[box.dataset.section] = box.checked;
+  }
+  return {
+    id: value("n-id"), business_name: value("n-name"), business_type: value("n-type"), description: value("n-description"),
+    address: value("n-address"), state: value("n-state"), business_phone: value("n-phone"), website: value("n-website"),
+    payment_methods: value("n-payment"),
+    opening_hours: readHours("n"), open_on_public_holidays: ticked("n-holidays"),
+    agent_name: value("n-agent"), transfer_env: value("n-transfer-env"), transfer_when: transferWhen,
+    booking: {
+      how_to_book: value("n-how-book"), walk_ins: value("n-walk-ins"), late_limit_minutes: value("n-late"),
+      last_short_minutes: value("n-last-short"), last_long_minutes: value("n-last-long"),
+      cancellation_notice_hours: value("n-cancel-hours"), cancellation_fee: value("n-cancel-fee"), deposit: value("n-deposit"),
+    },
+    services: readList("services"),
+    faqs: readList("faqs"),
+    country: value("n-country"), ai_disclosure: ticked("n-ai"),
+    recording: { enabled: ticked("n-recording"), message: value("n-rec-message"), retention_days: value("n-retention") },
+    sections: sections,
+    staff: readList("staff"),
+    products: readList("products"), problems: readList("problems"),
+    returns: { change_of_mind: value("n-return-mind"), faulty: value("n-return-faulty") },
+    parking: { landmark: value("n-landmark"), best: value("n-park-best"), avoid: value("n-park-avoid"), transport: value("n-transport"), accessible: value("n-accessible") },
+    safety_checks: readList("safety_checks"), check_notice_hours: value("n-check-hours"),
+    campaigns: readList("campaigns"),
+    extra: readList("extra"),
+    tests: readList("tests"),
+  };
+}
+
+function countFilled(rows, key) {
+  let count = 0;
+  for (const row of rows) {
+    if ((row[key] || "").trim() !== "") {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+// The last step: a short list of what will be made, so mistakes are easy to see.
+function showReview() {
+  const form = readNewClient();
+  const openDays = [];
+  for (const day of DAYS) {
+    if (form.opening_hours[day]) {
+      openDays.push(capital(day).slice(0, 3) + " " + niceTime(form.opening_hours[day][0]) + " to " + niceTime(form.opening_hours[day][1]));
+    }
+  }
+  const on = [];
+  const off = [];
+  const names = { staff: "B1 Staff", products: "B2 Products", parking: "B3 Parking", safety_checks: "B4 Safety checks", campaigns: "B5 Campaigns", extra_details: "B6 Extra details" };
+  for (const section in names) {
+    if (form.sections[section]) {
+      on.push(names[section]);
+    } else {
+      off.push(names[section]);
+    }
+  }
+  const envName = form.transfer_env || "TRANSFER_NUMBER";
+  let html =
+    "<p><b>" + escapeHtml(form.business_name || "(no name)") + "</b> (" + escapeHtml(form.id || "no short name") + "), " + escapeHtml(form.business_type) + "</p>" +
+    "<ul>" +
+    "<li>Open: " + escapeHtml(openDays.join(", ") || "no days") + (form.open_on_public_holidays ? ". Open on public holidays." : ". Closed on public holidays.") + "</li>" +
+    "<li>Services: " + countFilled(form.services, "name") + ". FAQs: " + countFilled(form.faqs, "question") + ".</li>" +
+    "<li>Sections on: " + escapeHtml(on.join(", ") || "none") + "</li>" +
+    "<li>Sections off: " + escapeHtml(off.join(", ") || "none") + "</li>" +
+    "<li>Call recording: " + (form.recording.enabled ? "on" : "off") + "</li>" +
+    "<li>Test questions: " + countFilled(form.tests, "says") + "</li>" +
+    "</ul>" +
+    '<p class="note">After creating it, add <b>' + escapeHtml(envName) + "=</b> and the transfer number to .env. " +
+    "To make Ava answer for this client, change client in config/settings.yaml and run python scripts/setup_booking_db.py.</p>";
+  document.getElementById("n-review").innerHTML = html;
+}
+
+async function openNewClient() {
+  const form = document.getElementById("new-client-form");
+  form.reset();
+  document.getElementById("n-message").textContent = "";
+  document.getElementById("n-message").className = "";
+  document.getElementById("n-id").dataset.typed = "";
+  document.getElementById("n-transfer-env").dataset.typed = "";
+  const business = await api("/api/clients/" + activeClient + "/business");  // for the list of states
+  fillStates(document.getElementById("n-state"), business.states, "VIC");
+  const hours = document.getElementById("n-hours");
+  hours.innerHTML = "";
+  for (const day of DAYS) {
+    const weekday = day !== "sunday";
+    hours.appendChild(hoursRow("n", day, weekday ? ["09:00", "17:00"] : null));
+  }
+  buildLists();
+  showSwitches();
+  goToStep(0);
+  document.getElementById("new-client-dialog").showModal();
+}
+
+async function createClient() {
+  const form = readNewClient();
+  const box = document.getElementById("n-message");
+  try {
+    const answer = await api("/api/clients", "POST", form);
+    document.getElementById("new-client-dialog").close();
+    await loadClients(answer.id);
+    showPage("business");
+    showMessage(answer.message || form.business_name + " was created with " + answer.facts + " facts in the knowledge base.", !answer.message);
+  } catch (error) {
+    box.className = "message bad";
+    box.textContent = error.message;
+    // The message starts with the template part, like "A5: ...". Open that step.
+    const part = error.message.split(":")[0];
+    const steps = allSteps();
+    for (let i = 0; i < steps.length; i++) {
+      if (steps[i].dataset.part === part) {
+        goToStep(i);
+      }
+    }
+  }
+}
+
+// Suggest names from the business name: "City Barbers" -> "city_barbers" and TRANSFER_NUMBER_CITY_BARBERS
+function suggestShortName() {
+  const shortName = document.getElementById("n-id");
+  if (shortName.dataset.typed !== "yes") {
+    shortName.value = document.getElementById("n-name").value.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 30);
+  }
+  const envName = document.getElementById("n-transfer-env");
+  if (envName.dataset.typed !== "yes" && shortName.value !== "") {
+    envName.value = "TRANSFER_NUMBER_" + shortName.value.toUpperCase();
+  }
+}
+
+
+// ---------- Start ----------
+
+async function start() {
+  for (const button of document.querySelectorAll(".menu-links button")) {
+    button.addEventListener("click", function () {
+      showPage(button.dataset.page);
+    });
+  }
+  document.getElementById("client-picker").addEventListener("change", function (event) {
+    selectedClient = event.target.value;
+    updateActiveNote();
+    loadPage();
+  });
+
+  document.getElementById("calls-refresh").addEventListener("click", loadPage);
+  document.getElementById("booking-day").addEventListener("change", function (event) {
+    loadBookings(event.target.value).catch(function (error) { showMessage(error.message, false); });
+  });
+  document.getElementById("day-before").addEventListener("click", function () {
+    loadBookings(addDays(document.getElementById("booking-day").value, -1)).catch(function (error) { showMessage(error.message, false); });
+  });
+  document.getElementById("day-after").addEventListener("click", function () {
+    loadBookings(addDays(document.getElementById("booking-day").value, 1)).catch(function (error) { showMessage(error.message, false); });
+  });
+  document.getElementById("find-times").addEventListener("click", findTimes);
+  document.getElementById("move-save").addEventListener("click", saveMove);
+  document.getElementById("move-close").addEventListener("click", function () {
+    document.getElementById("move-panel").hidden = true;
+  });
+
+  document.getElementById("business-save").addEventListener("click", saveBusiness);
+  document.getElementById("add-staff").addEventListener("click", function () {
+    document.getElementById("staff-rows").appendChild(staffRow({ name: "", section: "", senior: false, days: [] }));
+  });
+  document.getElementById("add-service").addEventListener("click", function () {
+    document.getElementById("service-rows").appendChild(serviceRow({ name: "", minutes: 30, price: "", senior_price: "", category: "cut" }));
+  });
+
+  document.getElementById("settings-save").addEventListener("click", saveSettings);
+  document.getElementById("add-fact").addEventListener("click", function () {
+    document.getElementById("fact-rows").appendChild(factRow({ topic: "", text: "" }));
+  });
+
+  document.getElementById("new-client-button").addEventListener("click", function () {
+    openNewClient().catch(function (error) { showMessage(error.message, false); });
+  });
+  document.getElementById("n-create").addEventListener("click", createClient);
+  document.getElementById("n-next").addEventListener("click", nextStep);
+  document.getElementById("n-back").addEventListener("click", function () {
+    goToStep(newStep - 1);
+  });
+  for (const box of document.querySelectorAll(".n-switch")) {
+    box.addEventListener("change", showSwitches);
+  }
+  document.getElementById("n-transfer-env").addEventListener("input", function (event) {
+    event.target.dataset.typed = "yes";
+  });
+  document.getElementById("n-cancel").addEventListener("click", function () {
+    document.getElementById("new-client-dialog").close();
+  });
+  document.getElementById("n-name").addEventListener("input", suggestShortName);
+  document.getElementById("n-id").addEventListener("input", function (event) {
+    event.target.dataset.typed = "yes";
+    suggestShortName();
+  });
+
+  document.getElementById("booking-day").value = todayText();
+  try {
+    await loadClients();
+    await loadPage();
+  } catch (error) {
+    showMessage(error.message, false);
+  }
+}
+
+start();
+
+</script>
+<script>
+document.getElementById("demo-reset").addEventListener("click", function () { resetDemo(); });
+</script>
+</body>
+</html>
