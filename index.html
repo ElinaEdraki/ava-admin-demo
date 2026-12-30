@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ava admin</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="layout">
+
+  <!-- The menu -->
+  <nav class="menu" aria-label="Main">
+    <div class="brand"><b>Corefix</b><span>Ava admin</span></div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px; padding: 0 8px">
+      <label class="field" for="client-picker">Client</label>
+      <select id="client-picker"></select>
+      <span id="active-note" class="muted"></span>
+      <button class="plain" id="new-client-button" type="button">New client</button>
+    </div>
+
+    <div class="menu-links">
+      <button type="button" data-page="calls" class="current">Calls and recordings</button>
+      <button type="button" data-page="bookings">Bookings</button>
+      <button type="button" data-page="business">Business details</button>
+      <button type="button" data-page="settings">Knowledge and settings</button>
+    </div>
+  </nav>
+
+  <main>
+    <div id="message" role="status"></div>
+
+    <!-- Calls and recordings -->
+    <section id="page-calls" class="page">
+      <div class="page-top">
+        <div>
+          <h1>Calls and recordings</h1>
+          <p class="muted" id="calls-intro">Recorded calls. Recordings and transcripts are deleted after the number of days in the settings.</p>
+        </div>
+        <button class="plain" type="button" id="calls-refresh">Refresh</button>
+      </div>
+      <div class="columns">
+        <div class="panel" style="flex: 3 1 480px">
+          <div class="table-box">
+            <table>
+              <thead><tr><th scope="col">When</th><th scope="col">Length</th><th scope="col">Deleted on</th><th scope="col"><span class="hidden-label">Open</span></th></tr></thead>
+              <tbody id="calls-rows"></tbody>
+            </table>
+          </div>
+        </div>
+        <aside class="panel" id="call-detail" style="flex: 2 1 340px" aria-label="Selected call">
+          <p class="muted">Choose a call to listen to it and read the transcript.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Bookings -->
+    <section id="page-bookings" class="page" hidden>
+      <div class="page-top">
+        <div>
+          <h1>Bookings</h1>
+          <p class="muted">Moving or cancelling here uses the same rules as Ava on the phone.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="row">
+          <button class="plain" type="button" id="day-before" aria-label="Previous day">&larr;</button>
+          <label class="hidden-label" for="booking-day">Day</label>
+          <input type="date" id="booking-day">
+          <button class="plain" type="button" id="day-after" aria-label="Next day">&rarr;</button>
+          <b id="booking-day-said"></b>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="table-box">
+          <table>
+            <thead><tr><th scope="col">Time</th><th scope="col">Customer</th><th scope="col">Service</th><th scope="col">With</th><th scope="col">Price</th><th scope="col">Status</th><th scope="col"><span class="hidden-label">Actions</span></th></tr></thead>
+            <tbody id="booking-rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel" id="move-panel" hidden>
+        <h2 id="move-title">Move booking</h2>
+        <div class="two">
+          <label class="field">New day<input type="date" id="move-day"></label>
+          <label class="field">With<select id="move-staff"></select></label>
+        </div>
+        <div class="row">
+          <button class="plain" type="button" id="find-times">Find free times</button>
+          <label class="hidden-label" for="move-time">Free time</label>
+          <select id="move-time"></select>
+        </div>
+        <div class="row">
+          <button class="main" type="button" id="move-save">Move booking</button>
+          <button class="plain" type="button" id="move-close">Keep it as it is</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Business details -->
+    <section id="page-business" class="page" hidden>
+      <div class="page-top">
+        <div>
+          <h1>Business details</h1>
+          <p class="muted">What Ava knows about the business. Ava uses changes after she is started again.</p>
+        </div>
+        <button class="main" type="button" id="business-save">Save</button>
+      </div>
+      <div class="columns">
+        <div class="panel">
+          <h2>Business</h2>
+          <label class="field">Business name<input id="b-name"></label>
+          <label class="field">Type of business<input id="b-type"></label>
+          <label class="field">Address<input id="b-address"></label>
+          <label class="field">Parking<input id="b-parking"></label>
+          <label class="field">State (for public holidays)<select id="b-state"></select></label>
+        </div>
+        <div class="panel">
+          <h2>Opening hours</h2>
+          <table>
+            <thead><tr><th scope="col">Day</th><th scope="col">Open</th><th scope="col">Opens</th><th scope="col">Closes</th></tr></thead>
+            <tbody id="hours-rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Next public holidays</h2>
+        <div class="row" id="holiday-list"></div>
+      </div>
+      <div class="panel">
+        <div class="page-top"><h2>Staff</h2><button class="plain" type="button" id="add-staff">Add staff</button></div>
+        <div class="table-box">
+          <table style="min-width: 760px">
+            <thead><tr><th scope="col">Name</th><th scope="col">Section</th><th scope="col">Senior</th><th scope="col">Works on</th><th scope="col"><span class="hidden-label">Remove</span></th></tr></thead>
+            <tbody id="staff-rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="page-top"><h2>Services and prices</h2><button class="plain" type="button" id="add-service">Add service</button></div>
+        <div class="table-box">
+          <table style="min-width: 1080px">
+            <thead><tr><th scope="col">Service</th><th scope="col">Section</th><th scope="col">Type</th><th scope="col">Minutes</th><th scope="col">Price ($)</th><th scope="col">With a senior ($)</th><th scope="col">Patch test</th><th scope="col"><span class="hidden-label">Remove</span></th></tr></thead>
+            <tbody id="service-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Knowledge and settings -->
+    <section id="page-settings" class="page" hidden>
+      <div class="page-top">
+        <div>
+          <h1>Knowledge and settings</h1>
+          <p class="muted">The facts Ava answers from, and how she handles calls.</p>
+        </div>
+        <button class="main" type="button" id="settings-save">Save</button>
+      </div>
+      <div class="columns">
+        <div class="panel">
+          <div class="page-top"><h2>Call recording</h2><label class="check"><input type="checkbox" role="switch" id="s-recording">Record calls</label></div>
+          <label class="field">What Ava says at the start of the call<textarea id="s-message" rows="2"></textarea></label>
+          <label class="field">Delete recordings after (days)<input type="number" id="s-days" min="1" max="365"></label>
+        </div>
+        <div class="panel">
+          <h2>Transfer to a person</h2>
+          <p class="muted" id="s-transfer-number"></p>
+          <fieldset style="border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+            <legend style="font-size: 13px; font-weight: 600; color: #3A404C; padding-bottom: 8px">Put the call through when the caller</legend>
+            <label class="check"><input type="checkbox" checked disabled>asks for a person (always on)</label>
+            <label class="check"><input type="checkbox" class="s-transfer" value="complaint">has a complaint</label>
+            <label class="check"><input type="checkbox" class="s-transfer" value="refund_request">asks for a refund</label>
+            <label class="check"><input type="checkbox" class="s-transfer" value="health_problem">mentions a health problem</label>
+          </fieldset>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Voice and language model</h2>
+        <div class="two">
+          <label class="field">Agent name<input id="s-agent"></label>
+          <label class="field">Language model (for all clients)
+            <select id="s-llm">
+              <option value="anthropic">Claude Haiku 5.5</option>
+              <option value="openai">GPT-6 Luna</option>
+              <option value="ollama">Qwen3 4B (on this computer)</option>
+            </select>
+          </label>
+        </div>
+        <label class="check"><input type="checkbox" role="switch" id="s-quick">Quick answers for common questions (for all clients)</label>
+      </div>
+      <div class="panel">
+        <div class="page-top">
+          <div><h2>Knowledge base</h2><p class="muted">The facts Ava looks up to answer questions.</p></div>
+          <button class="plain" type="button" id="add-fact">Add a fact</button>
+        </div>
+        <div class="table-box">
+          <table style="min-width: 700px">
+            <thead><tr><th scope="col" style="width: 26%">Topic</th><th scope="col">What Ava says</th><th scope="col" style="width: 90px"><span class="hidden-label">Remove</span></th></tr></thead>
+            <tbody id="fact-rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <div><h2>Quick answers</h2><p class="muted">Said straight away, without the language model. You can change the sentence here. The words that pick each answer are in quick_answers.yaml.</p></div>
+        <div class="table-box">
+          <table style="min-width: 700px">
+            <thead><tr><th scope="col" style="width: 26%">Topic</th><th scope="col">What Ava says</th></tr></thead>
+            <tbody id="quick-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- The form for a new client -->
+<dialog id="new-client-dialog" aria-labelledby="new-client-title">
+  <form method="dialog" id="new-client-form" novalidate>
+    <div class="wizard-top">
+      <h2 id="new-client-title">New client</h2>
+      <p class="muted">The same parts as the business onboarding template. Part A is for every business. Part B sections are turned on or off.</p>
+      <nav aria-label="Steps"><ol id="n-steps" class="steps"></ol></nav>
+    </div>
+
+    <div class="wizard-body">
+      <section class="step" data-part="A1" data-title="Business details">
+        <h3>A1 Business details</h3>
+        <div class="two">
+          <label class="field">Business name<input id="n-name" required></label>
+          <label class="field">Short name (letters, numbers and _)<input id="n-id" required placeholder="city_barbers"></label>
+        </div>
+        <div class="two">
+          <label class="field">Business type<input id="n-type" required placeholder="Barber shop"></label>
+          <label class="field">State<select id="n-state"></select></label>
+        </div>
+        <label class="field">Short description (one sentence)<input id="n-description" placeholder="Barber shop for men and kids"></label>
+        <label class="field">Address<input id="n-address" required></label>
+        <div class="two">
+          <label class="field">Business phone<input id="n-phone" type="tel"></label>
+          <label class="field">Website or email<input id="n-website"></label>
+        </div>
+        <label class="field">Payment methods<input id="n-payment" placeholder="Card, cash and gift card"></label>
+      </section>
+
+      <section class="step" data-part="A2" data-title="Opening hours" hidden>
+        <h3>A2 Opening hours</h3>
+        <div class="table-box">
+          <table>
+            <thead><tr><th scope="col">Day</th><th scope="col">Open</th><th scope="col">Opens</th><th scope="col">Closes</th></tr></thead>
+            <tbody id="n-hours"></tbody>
+          </table>
+        </div>
+        <label class="check"><input type="checkbox" id="n-holidays"> Open on public holidays</label>
+      </section>
+
+      <section class="step" data-part="A3" data-title="Contact and transfer" hidden>
+        <h3>A3 Contact and transfer</h3>
+        <div class="two">
+          <label class="field">Agent name<input id="n-agent" value="Ava"></label>
+          <label class="field">Name of the transfer number in .env<input id="n-transfer-env" placeholder="TRANSFER_NUMBER_CITY_BARBERS"></label>
+        </div>
+        <p class="note">The transfer number is private, so it is not saved here. After creating the client, add a line with this name and the number to .env.</p>
+        <fieldset>
+          <legend>When to transfer to a person</legend>
+          <label class="check"><input type="checkbox" checked disabled> The caller asks for a person (always on)</label>
+          <label class="check"><input type="checkbox" class="n-transfer" value="complaint" checked> Complaint</label>
+          <label class="check"><input type="checkbox" class="n-transfer" value="refund_request" checked> Refund</label>
+          <label class="check"><input type="checkbox" class="n-transfer" value="health_problem" checked> Health problem</label>
+          <label class="check"><input type="checkbox" class="n-transfer" value="same_question_failed_twice" checked> The same question failed twice</label>
+        </fieldset>
+        <p class="muted">Outside opening hours Ava takes a message.</p>
+      </section>
+
+      <section class="step" data-part="A4" data-title="Booking rules" hidden>
+        <h3>A4 Booking and cancellation rules</h3>
+        <div class="two">
+          <label class="field">How people can book<input id="n-how-book" placeholder="phone, online or in person"></label>
+          <label class="field">Walk ins accepted?<input id="n-walk-ins" placeholder="Yes, when a barber is free"></label>
+        </div>
+        <div class="two">
+          <label class="field">Late arrival limit (minutes)<input id="n-late" type="number" min="0" value="15"></label>
+          <label class="field">Deposit needed?<input id="n-deposit" placeholder="No"></label>
+        </div>
+        <div class="two">
+          <label class="field">Last booking before closing, short services (minutes)<input id="n-last-short" type="number" min="0" value="30"></label>
+          <label class="field">Last booking before closing, long services (minutes)<input id="n-last-long" type="number" min="0" value="120"></label>
+        </div>
+        <div class="two">
+          <label class="field">Cancellation notice (hours)<input id="n-cancel-hours" type="number" min="0" value="24"></label>
+          <label class="field">Cancellation or no show fee (AUD)<input id="n-cancel-fee" type="number" min="0" value="0"></label>
+        </div>
+      </section>
+
+      <section class="step" data-part="A5" data-title="Services and prices" hidden>
+        <h3>A5 Services and prices</h3>
+        <p class="muted">One row for each service. The length is needed so the booking blocks the right time. Fill in the higher level price if the price depends on the staff level (B1).</p>
+        <div class="list-box" data-list="services"></div>
+      </section>
+
+      <section class="step" data-part="A6" data-title="FAQs" hidden>
+        <h3>A6 FAQs</h3>
+        <p class="muted">The questions callers ask most, with the answer the business wants Ava to give. Aim for at least 10.</p>
+        <div class="list-box" data-list="faqs"></div>
+      </section>
+
+      <section class="step" data-part="A7" data-title="Recording and compliance" hidden>
+        <h3>A7 Recording and compliance</h3>
+        <div class="two">
+          <label class="field">Country<select id="n-country"><option value="AU">Australia</option></select></label>
+          <label class="field">Recording retention period (days)<input id="n-retention" type="number" min="1" value="30"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="n-ai"> AI disclosure (Ava says she is an AI assistant)</label>
+        <label class="check"><input type="checkbox" id="n-recording"> Call recording</label>
+        <label class="field">Recording message<input id="n-rec-message" value="This call may be recorded for quality and training purposes."></label>
+      </section>
+
+      <section class="step" data-part="B1" data-title="Staff" hidden>
+        <h3>B1 Staff or resources</h3>
+        <label class="check switch"><input type="checkbox" class="n-switch" data-section="staff" checked> On. Callers can choose who they see, or something limited is booked, like a room.</label>
+        <div class="when-on" data-section="staff">
+          <div class="list-box" data-list="staff"></div>
+        </div>
+        <p class="muted when-off" data-section="staff">Off: Ava books every service with one "Team" that works on all open days.</p>
+      </section>
+
+      <section class="step" data-part="B2" data-title="Products" hidden>
+        <h3>B2 Products and warranties</h3>
+        <label class="check switch"><input type="checkbox" class="n-switch" data-section="products"> On. The business sells products and gets support calls about them.</label>
+        <div class="when-on" data-section="products">
+          <div class="list-box" data-list="products"></div>
+          <div class="list-box" data-list="problems"></div>
+          <div class="two">
+            <label class="field">Returns policy, change of mind<input id="n-return-mind"></label>
+            <label class="field">Returns policy, faulty product<input id="n-return-faulty"></label>
+          </div>
+          <p class="muted">Faulty products are always covered by the Australian Consumer Law, so the business's policy cannot remove those rights.</p>
+        </div>
+      </section>
+
+      <section class="step" data-part="B3" data-title="Parking" hidden>
+        <h3>B3 Parking and directions</h3>
+        <label class="check switch"><input type="checkbox" class="n-switch" data-section="parking" checked> On. Callers often ask how to get there.</label>
+        <div class="when-on" data-section="parking">
+          <div class="two">
+            <label class="field">Landmark<input id="n-landmark" placeholder="Level 1, close to David Jones"></label>
+            <label class="field">Best place to park<input id="n-park-best" placeholder="Car Park A, free"></label>
+          </div>
+          <div class="two">
+            <label class="field">Parking to avoid<input id="n-park-avoid"></label>
+            <label class="field">Public transport<input id="n-transport"></label>
+          </div>
+          <label class="field">Accessible parking<input id="n-accessible"></label>
+        </div>
+      </section>
+
+      <section class="step" data-part="B4" data-title="Safety checks" hidden>
+        <h3>B4 Safety checks</h3>
+        <label class="check switch"><input type="checkbox" class="n-switch" data-section="safety_checks"> On. Some services need a check, form or test before they can be booked.</label>
+        <div class="when-on" data-section="safety_checks">
+          <div class="list-box" data-list="safety_checks"></div>
+          <label class="field">How many hours before the appointment the check must be done<input id="n-check-hours" type="number" min="0" value="48"></label>
+          <p class="muted">Tick "Needs a check" for those services in A5. Ava will not book them until the check is done.</p>
+        </div>
+        <p class="muted">Any health or safety problem a caller mentions is always transferred to a person.</p>
+      </section>
+
+      <section class="step" data-part="B5" data-title="Campaigns" hidden>
+        <h3>B5 Outbound campaigns</h3>
+        <label class="check switch"><input type="checkbox" class="n-switch" data-section="campaigns"> On. The business wants sales calls. Reminder calls are separate and never include offers.</label>
+        <div class="when-on" data-section="campaigns">
+          <div class="list-box" data-list="campaigns"></div>
+        </div>
+        <p class="muted">The answers to "not interested" and "don't call me" are the same for every business, because they come from the law.</p>
+      </section>
+
+      <section class="step" data-part="B6" data-title="Extra details" hidden>
+        <h3>B6 Extra details</h3>
+        <label class="check switch"><input type="checkbox" class="n-switch" data-section="extra_details"> On. Anything only this type of business needs. Each row becomes extra knowledge for Ava.</label>
+        <div class="when-on" data-section="extra_details">
+          <div class="list-box" data-list="extra"></div>
+        </div>
+      </section>
+
+      <section class="step" data-part="T" data-title="Test questions" hidden>
+        <h3>Testing before going live</h3>
+        <p class="muted">10 test questions. Cover prices, opening hours, a new booking, a change, a cancellation, asking for a person, and one question for each Part B section that is on. You can leave this for later.</p>
+        <div class="list-box" data-list="tests"></div>
+      </section>
+
+      <section class="step" data-part="done" data-title="Check and create" hidden>
+        <h3>Check and create</h3>
+        <div id="n-review" class="review"></div>
+      </section>
+    </div>
+
+    <div id="n-message" role="status"></div>
+    <div class="row wizard-buttons">
+      <button class="plain" type="button" id="n-cancel">Cancel</button>
+      <span class="grow"></span>
+      <button class="plain" type="button" id="n-back">Back</button>
+      <button class="main" type="button" id="n-next">Next</button>
+      <button class="main" type="button" id="n-create" hidden>Create client</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="/app.js"></script>
+</body>
+</html>
